@@ -139,7 +139,7 @@ For each DFD element, walk the STRIDE categories that apply. Threats follow data
 |----|---------|--------|--------|-------|-----|---------|-------|--------|----|----|----|--------|
 | T1 | Auth Service (P1) | S | **Session token replay**: … | CAPEC-60 (Reusing Session IDs) | CWE-294 | external-anonymous | session takeover | adversary | N | N | L | C, I |
 
-- **CAPEC + CWE** — the attack pattern and the weakness it exploits. CAPEC → CWE is a 1:1 lookup (each CAPEC pattern declares its CWEs); pick the CAPEC, the CWE follows. Abstraction levels by SDLC stage and the closest-pattern fallback for domain protocols (DICOM, HL7, ICS): `references/capec.md`.
+- **CAPEC + CWE** — the attack pattern and the weakness it exploits. Don't choose the CWE independently: each CAPEC declares a set of Related Weaknesses, so pick the CAPEC and take the CWE from it — cite the one primary Base-level CWE the specific threat exploits. Picking the right CWE, CAPEC abstraction levels by SDLC stage, and the closest-pattern fallback for domain protocols (DICOM, HL7, ICS): `references/capec.md`.
 - **Persona** — symbolic name from the §1 personas table (`threats[].threat_persona`).
 - **Event** — ≤6-word verb phrase for *what happens* (`threats[].event`): *"session takeover"*, *"PHI exfiltration"*.
 - **Source** — enum `adversary / human_error / failure / events_beyond_org_control` (`threats[].sources`). Most threats are `adversary`; STPA non-adversarial scenarios are `human_error` or `failure`.

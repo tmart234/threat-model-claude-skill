@@ -7,7 +7,7 @@
 
 This file is the working reference for CAPEC (Common Attack Pattern Enumeration and Classification, MITRE) inside this skill's hybrid output. CAPEC is one of the operational-stratum characterization layers (see `methodologies.md` § "The hybrid layout"). It is **not** an entry point — you don't enumerate threats from CAPEC; you map already-enumerated threats to CAPEC patterns to make them concrete and traceable.
 
-CAPEC's distinctive design-time payoff over MITRE ATT&CK: each CAPEC pattern references the **CWE** weaknesses it exploits, which gives you a chain from the abstract STRIDE category to a concrete weakness class to a known mitigation. ATT&CK doesn't provide that chain at design time (it's a TTP catalog for ops). Surface and use the chain explicitly.
+CAPEC's distinctive design-time payoff over MITRE ATT&CK: each CAPEC pattern references the **CWE** weaknesses it exploits, which gives you a chain from the abstract STRIDE category to a concrete weakness (a specific CWE) to a known mitigation. ATT&CK doesn't provide that chain at design time (it's a TTP catalog for ops). Surface and use the chain explicitly.
 
 CAPEC site: https://capec.mitre.org/
 
@@ -19,7 +19,7 @@ The threat-table column order in this skill's hybrid output is:
 STRIDE  →  CAPEC pattern  →  CWE(s) the pattern exploits  →  Mitigation
 ```
 
-Without the CAPEC and CWE columns, mitigations are derived ad-hoc from the threat sentence. With them, each mitigation traces to a known weakness class. This is what makes derived security requirements (`SR-001`, `SR-002`, ...) traceable to a known weakness class rather than just to a free-text threat description.
+Without the CAPEC and CWE columns, mitigations are derived ad-hoc from the threat sentence. With them, each mitigation traces to a specific catalogued weakness. This is what makes derived security requirements (`SR-001`, `SR-002`, ...) traceable to a known CWE rather than just to a free-text threat description.
 
 Worked chain:
 
@@ -156,6 +156,29 @@ Mechanisms root: **CAPEC-225 (Subvert Access Control)**, plus **CAPEC-152 (Injec
 
 CWEs: CWE-285 (Improper Authorization), CWE-269 (Improper Privilege Management), CWE-863 (Incorrect Authorization), CWE-732 (Incorrect Permission Assignment), CWE-22 (Path Traversal), CWE-94 (Improper Control of Generation of Code), CWE-89 (SQLi), CWE-78 (OS Command Injection).
 
+## Picking the right CWE
+
+The CWE in a threat row is not an independent judgment call — pick the CAPEC, then take the CWE from it. But the relationship is **one-to-many, not 1:1**: every CAPEC pattern has a *Related Weaknesses* section listing several CWEs (the pattern is general; it can exploit any of them), and any one CWE is referenced by many CAPECs. The row's `CWE` column carries **one primary CWE** — the weakness the specific threat in the `Threat` cell actually exploits — not the CAPEC's whole list.
+
+Two rules narrow that list to the one CWE.
+
+**1. Match the CWE to the threat sentence, not to the CAPEC.** The CAPEC lists several weaknesses because it is a general pattern; your threat cell is specific. Read the threat, then take the one Related Weakness whose mechanism matches it. A *"replayed session token"* threat mapped to CAPEC-21 (Exploitation of Trusted Identifiers) cites CWE-294 (Authentication Bypass by Capture-replay) — the Base weakness that matches replay — rather than a broad Class such as CWE-287 (Improper Authentication). When two weaknesses are *jointly* required to realise the threat (a chain), cite both and say so — CWE records these as `CanPrecede` / `CanFollow` (e.g. CWE-190 Integer Overflow `CanPrecede` CWE-787 Out-of-bounds Write).
+
+**2. Cite at the Base level.** CWE is a hierarchy with four abstraction levels — **Pillar → Class → Base → Variant** — and every entry also carries a **Mapping** usage attribute (`Allowed` / `Allowed-with-Review` / `Discouraged` / `Prohibited`). Cite a **Base-level, `Allowed`** CWE by default:
+
+| CWE level | Examples | Cite in a threat row? |
+|-----------|----------|------------------------|
+| **Pillar** | CWE-707 (Improper Neutralization), CWE-664 (Improper Control of a Resource Through its Lifetime), CWE-284 (Improper Access Control) | No — `Prohibited` for mapping; names a category, not a fixable defect |
+| **Class** | CWE-287 (Improper Authentication), CWE-285 (Improper Authorization), CWE-119 (Improper Restriction of Operations within Bounds of a Memory Buffer), CWE-74 (Injection) | Avoid — usually `Discouraged`; too abstract to drive a mitigation. CWE-20 (Improper Input Validation) is the perennially over-cited example |
+| **Base** | CWE-294 (Auth Bypass by Capture-replay), CWE-862 (Missing Authorization), CWE-787 (Out-of-bounds Write), CWE-89 (SQL Injection) | **Yes — the default.** Specific enough to carry actionable mitigations |
+| **Variant** | CWE-467 (Use of sizeof() on a Pointer Type) | Only in a code-centric pass, where the implementation is visible |
+
+If a CAPEC's Related Weaknesses lists only Class-level CWEs, walk *down* CWE's `ParentOf` tree to the Base child that matches the threat and cite that. If genuinely no Base CWE fits, cite the Class and footnote the row `(no Base-level CWE matches; Class cited)` — the same honesty rule as the closest-CAPEC-pattern fallback (§ "Honest about CAPEC coverage").
+
+**Why Base, specifically.** The CWE column is not decoration — the chosen CWE's own **Potential Mitigations** and **Detection Methods** sections are what make the derived security requirement (`SR-###`) concrete and testable. A Pillar or Class CWE carries only generic mitigation text; a Base CWE's mitigations are specific enough to lift straight into an `SR`. Cite the CWE that earns its column.
+
+**Reverse direction.** In a code-centric validation pass (`centric-methods.md` § Code-centric) you enter from the CWE — a scanner finding or a manual review result — and walk *up* `ChildOf` to the Class, then across to the CAPEC that references it. Same chain, entered from the weakness end.
+
 ## Domain-specific subset for embedded / ICS / hardware
 
 For embedded, ICS, and hardware work the relevant CAPEC subset is small enough to keep in one place. This is the working set; cite from here first and reach for the broader catalog only when none fit.
@@ -199,7 +222,7 @@ Example threat-row note: *"CAPEC-272 (Protocol Manipulation, Meta) — no protoc
 
 In a hybrid threat model with §2 split into three strata (see `methodologies.md` § "Three strata as default scaffolding"):
 
-- **§2.1 Contextual stratum** — when the escalation threat table is in use (see `SKILL.md` § "Threat enumeration"), every row carries `CAPEC` and `CWE` columns (CAPEC → CWE is a 1:1 lookup; pick CAPEC by SDLC stage, the CWE follows). This is where the chain starts. A minimum-viable model uses the eight-column table and omits `CAPEC` / `CWE` — they come in as an escalation when a TM-BOM is emitted, §2.2 is produced, or the system is regulated / safety-critical.
+- **§2.1 Contextual stratum** — when the escalation threat table is in use (see `SKILL.md` § "Threat enumeration"), every row carries `CAPEC` and `CWE` columns (pick the CAPEC by SDLC stage, then take the CWE from the CAPEC's Related Weaknesses per § "Picking the right CWE" — don't choose it independently). This is where the chain starts. A minimum-viable model uses the eight-column table and omits `CAPEC` / `CWE` — they come in as an escalation when a TM-BOM is emitted, §2.2 is produced, or the system is regulated / safety-critical.
 - **§2.2 Operational stratum** — layers ATT&CK technique ID, kill-chain phase, CVE/CVSS, and detection / handoff notes onto threats already enumerated in §2.1. CAPEC and CWE are upstream — don't duplicate.
 - **§3 Mitigation table** — derived security requirements (`SR-###`) cite the CWE the requirement closes; the CWE comes from the §2.1 row's `CWE` column.
 
