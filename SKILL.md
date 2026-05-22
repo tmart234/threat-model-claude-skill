@@ -2,7 +2,7 @@
 name: threat-modeler
 description: 'Use when the user asks the assistant to *produce* a threat model, security architecture review, attack-surface analysis, or "what can go wrong with this system" — typically against a paste of an architecture, design, spec, code, or component list — or when they name a methodology (STRIDE, LINDDUN, PASTA, STPA) and ask for design-time analysis of *their* system. Also use for regulatory threat-model deliverables (FDA premarket cybersecurity, IEC 81001-5-1, IEC 62443, ISO 26262 cyber). The trigger is the request to *produce an artifact*, not the mention of a term. Do **not** use for educational queries, definitions, methodology comparisons not tied to a specific system, coursework, pen-test planning, vulnerability scanning, incident response, SBOM generation, threat intel, CVE triage, or passing references to STRIDE / DFD / "attack surface" in unrelated discussions. When in doubt: is the user asking me to produce an artifact about a system they''ve described? If yes, use the skill; if no, answer directly.'
 license: Apache-2.0
-compatibility: 'Produces a Markdown threat-model document and runs fully offline — no network access or runtime dependencies for the core workflow. The optional TM-BOM JSON validation step uses the check-jsonschema CLI (pip install check-jsonschema). Portable across Claude.ai, Claude Code, and the API.'
+compatibility: 'Produces a Markdown threat-model document; the core workflow runs fully offline. Two optional steps use external resources when available: verifying cited CAPEC / CWE / CVE IDs needs network access to the MITRE catalogs, and TM-BOM JSON validation uses the check-jsonschema CLI. Portable across Claude.ai, Claude Code, and the API.'
 metadata:
   author: tmart234
   version: 1.0.0
@@ -45,7 +45,7 @@ Every threat model answers four questions, in order (Shostack; adopted by the Th
 3. **What are we going to do about it?** → A response (Mitigate / Eliminate / Transfer / Accept) for each threat, with concrete controls for "Mitigate" and derived security requirements.
 4. **Did we do a good enough job?** → A self-assessment plus open questions.
 
-Treat the output of Q2 as **hypothesized attack scenarios, not confirmed vulnerabilities** — they need validation by code review, testing, or red-teaming. Don't skip Q4.
+Treat the output of Q2 as **hypothesized attack scenarios, not confirmed vulnerabilities** — they need validation by code review, testing, or red-teaming. Any CAPEC / CWE / CVE / ATT&CK IDs cited are likewise assistant-proposed and must be verified against the live catalog (`references/capec.md`). Don't skip Q4.
 
 ## Guided interview
 
@@ -139,7 +139,7 @@ For each DFD element, walk the STRIDE categories that apply. Threats follow data
 |----|---------|--------|--------|-------|-----|---------|-------|--------|----|----|----|--------|
 | T1 | Auth Service (P1) | S | **Session token replay**: … | CAPEC-60 (Reusing Session IDs) | CWE-294 | external-anonymous | session takeover | adversary | N | N | L | C, I |
 
-- **CAPEC + CWE** — the attack pattern and the weakness it exploits. Don't choose the CWE independently: each CAPEC declares a set of Related Weaknesses, so pick the CAPEC and take the CWE from it — cite the one primary Base-level CWE the specific threat exploits. Picking the right CWE, CAPEC abstraction levels by SDLC stage, and the closest-pattern fallback for domain protocols (DICOM, HL7, ICS): `references/capec.md`.
+- **CAPEC + CWE** — the attack pattern and the weakness it exploits. Don't choose the CWE independently: each CAPEC declares a set of Related Weaknesses, so pick the CAPEC and take the CWE from it — cite the one primary Base-level CWE the specific threat exploits. **Don't lift IDs from the reference tables or worked examples** — confirm each pattern's definition matches *this* threat, then verify the IDs against the live MITRE catalog (mark them unverified if offline). Picking the CWE, the confirm-and-verify discipline, abstraction levels, and the domain-protocol fallback: `references/capec.md`.
 - **Persona** — symbolic name from the §1 personas table (`threats[].threat_persona`).
 - **Event** — ≤6-word verb phrase for *what happens* (`threats[].event`): *"session takeover"*, *"PHI exfiltration"*.
 - **Source** — enum `adversary / human_error / failure / events_beyond_org_control` (`threats[].sources`). Most threats are `adversary`; STPA non-adversarial scenarios are `human_error` or `failure`.

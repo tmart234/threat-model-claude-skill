@@ -179,6 +179,24 @@ If a CAPEC's Related Weaknesses lists only Class-level CWEs, walk *down* CWE's `
 
 **Reverse direction.** In a code-centric validation pass (`centric-methods.md` § Code-centric) you enter from the CWE — a scanner finding or a manual review result — and walk *up* `ChildOf` to the Class, then across to the CAPEC that references it. Same chain, entered from the weakness end.
 
+## Don't anchor on this file — confirm, then verify
+
+The tables in this file are a **search index, not an answer key.** The STRIDE → CAPEC mapping gets you to the right *neighbourhood*; it does not hand you the citation. The most common way the `CAPEC` / `CWE` columns go wrong is **anchoring** — lifting an ID straight from a table here, or from a worked example in `SKILL.md` or `industries/medical/worked-examples.md`, because it is in front of you, without checking that the pattern actually describes *this* threat.
+
+**Confirm before you cite.** For every threat row:
+
+1. **Read the pattern, don't pattern-match the row.** Check the actual CAPEC pattern's *Description* and *Execution Flow* against the mechanism in your threat sentence. "Spoofing → CAPEC-151" is wrong if the threat is a forged sensor reading (CAPEC-194) or a manipulated document (CAPEC-148) — the STRIDE category is not the pattern.
+2. **Derive from the threat, not the category.** The citation must change when the threat changes. If every Spoofing row carries the same CAPEC, or two mechanically different threats carry an identical `CAPEC + CWE` pair, that is a copy smell — re-examine both rows.
+3. **Never reuse the example IDs as defaults.** The IDs in the worked chains above and in `SKILL.md` (CAPEC-60 / CWE-294, CAPEC-151, CAPEC-66, CAPEC-100, …) illustrate the *format*; they are not fallbacks. A model whose IDs all trace back to the examples has not been threat-modelled.
+4. **Cite the closest honest match, flagged.** When no pattern genuinely fits — common for domain protocols (§ "Honest about CAPEC coverage") — say so in the row instead of forcing a confident-looking wrong ID.
+
+**Then verify the IDs.** Confirmation makes the *choice* defensible; it does not make the *ID real*. An assistant-proposed CAPEC / CWE / ATT&CK / D3FEND / CVE ID is a **hypothesis** — like the threat itself (`SKILL.md` § "The Four Question Framework") — and is wrong often enough that the artifact must not be relied on until each ID is checked against the live catalog:
+
+- **Network available** — verify every cited ID before shipping. A CAPEC resolves at `https://capec.mitre.org/data/definitions/<n>.html`, a CWE at `https://cwe.mitre.org/data/definitions/<n>.html`. Confirm three things: the ID exists; its name and description match what the row claims; and the CWE appears in that CAPEC's *Related Weaknesses*. Correct or footnote any ID that fails. (ATT&CK techniques resolve at `attack.mitre.org`, D3FEND at `d3fend.mitre.org`.)
+- **Offline** — this check cannot run. Mark every CAPEC / CWE / ATT&CK / D3FEND / CVE ID in the artifact as **assistant-proposed, unverified**, and record catalog verification as an explicit open item in §4 (Q4) for a reviewer to close before the model is used.
+
+The IDs are not trustworthy on emission; they become trustworthy on verification. Treat that as part of producing the artifact, not optional polish.
+
 ## Domain-specific subset for embedded / ICS / hardware
 
 For embedded, ICS, and hardware work the relevant CAPEC subset is small enough to keep in one place. This is the working set; cite from here first and reach for the broader catalog only when none fit.
