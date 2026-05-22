@@ -62,7 +62,6 @@ threat-modeler/
     └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
         ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
         ├── domain-notes.md              # §1 intake template, layer mix, patient-as-asset, regulators, TIR57 workflow
-        ├── dicom-hl7.md                 # DICOM / HL7 / FHIR STRIDE specifics + medical CAPEC subset
         ├── risk-rating.md               # ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS
         └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
 ```
@@ -82,6 +81,8 @@ git clone https://github.com/tmart234/threat-model-claude-skill .claude/skills/t
 ```
 
 If you cloned with the default directory name (`threat-model-claude-skill/`), rename it to `threat-modeler/` so the skill loader picks it up.
+
+This is a single-skill repository: the repo root *is* the skill directory, so `README.md`, `LICENSE`, and `.git/` sit alongside `SKILL.md` after cloning. That is expected and harmless — the skill loader reads only `SKILL.md` and the `references/`, `assets/`, and `industries/` files it links; it never loads `README.md`, so there is nothing to delete. (`industries/medical/README.md` is the medical pack's entry point and *is* linked from `SKILL.md`, so it loads on demand like any other reference file.)
 
 ## License
 
