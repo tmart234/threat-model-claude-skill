@@ -3,7 +3,7 @@
 > **Last verified**: 2026-05. FDA premarket cybersecurity guidance, IEC 81001-5-1, IEC 62443, IEC 62304, MDR/IVDR, HIPAA, and the H-ISAC sector reference are all subject to revision; re-confirm against the FDA CDRH guidance index, IEC store, and the EU OJEU before relying on a specific edition. The 2023 FDA *Cybersecurity in Medical Devices* final guidance is the most-recently-updated load-bearing reference here. Re-verify on every model that goes near a regulatory submission.
 > **Sources paraphrased**: US FDA guidance (public domain, US government work); IEC 81001-5-1 / 62443 / 62304 (proprietary IEC standards — paraphrase only, do not quote); HIPAA Security Rule (US government work); DICOM Standard (NEMA, freely available); HL7 v2 / FHIR (HL7 International, freely available); H-ISAC (membership-restricted advisories). No substantive direct quotes from any of these in this file.
 
-> **Related**: ← `industries/medical/README.md` • `dicom-hl7.md` (DICOM/HL7/FHIR STRIDE specifics + medical CAPEC subset) • `risk-rating.md` (ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS) • `worked-examples.md` (PACS DFD, data-centric pass, infusion-pump diagrams). Generic core: `SKILL.md` § "Picking supplements" • `references/stpa.md` (safety-critical control loops) • `references/environments.md` § "Multi-device shared-space modeling" (IoMT room composition).
+> **Related**: ← `industries/medical/README.md` • `risk-rating.md` (ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS) • `worked-examples.md` (PACS DFD, data-centric pass, infusion-pump diagrams). Generic core: `SKILL.md` § "Picking supplements" • `references/stpa.md` (safety-critical control loops) • `references/environments.md` § "Multi-device shared-space modeling" (IoMT room composition).
 
 Load this (and the rest of `industries/medical/`) when the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, or a clinical environment with multiple co-located devices (Internet of Medical Things — IoMT). The skill's industry-agnostic defaults stay the same; this folder collects the medical-specific defaults, regulators, and gotchas in one place. It is an optional, self-contained vertical pack — delete the folder and the core skill still functions as a generic threat modeler.
 
@@ -52,7 +52,7 @@ For a medical device or PACS the default hybrid pulls in:
   - **LINDDUN privacy pass** — PHI is the default reason; Linking and Identifying are the categories STRIDE most under-covers.
   - **Asset-centric** on signing / device keys, software-update trust roots, encrypted-channel keys.
   - **Attack tree** on the safety-critical path (one tree per top hazard) where one exists.
-- **Operational stratum**: ATT&CK technique IDs on top threats; the STRIDE → CAPEC → CWE → mitigation chain when §2.2 is produced (medical CAPEC working set: `dicom-hl7.md` § "CAPEC subset for medical-device / DICOM / HL7"). CISA medical-device advisories where applicable.
+- **Operational stratum**: ATT&CK technique IDs on top threats; the STRIDE → CAPEC → CWE → mitigation chain when §2.2 is produced — for clinical protocols (DICOM, HL7, FHIR) cite Standard-level CAPEC patterns, since no protocol-specific Detailed patterns exist (`references/capec.md` § "Honest about CAPEC coverage"). CISA medical-device advisories where applicable.
 - **Strategic stratum**: H-ISAC threat intel, FDA premarket cybersecurity, IEC 62443, IEC 81001-5-1, IEC 62304, HIPAA, the ISO 14971 / AAMI TIR57 mapping from `risk-rating.md` (severity from STPA `H-#` + `P1 × P2` from the row's `AV / PR / AC`).
 
 ### Decision-matrix row (medical)
@@ -61,7 +61,7 @@ The generic system-type decision matrix in `references/methodologies.md` § "Dec
 
 | Contextual core | Typical contextual supplement | Typical operational | Typical strategic | Often add | Sometimes |
 |---|---|---|---|---|---|
-| flow-centric DFD + STRIDE — **for safety-critical control loops (infusion pumps, ventilators, robotic surgery, dialysis), add STPA as swap (FDA / IEC 62304 / IEC 81001-5-1 joint artifact) or as supplement** — see `references/stpa.md` | **data-centric (PHI / device data)** + LINDDUN | ATT&CK; **CAPEC + CWE chain** (already on every §2.1 row; use the medical-device subset in `dicom-hl7.md`; cite Standard-level patterns by default — DICOM-/HL7-specific Detailed patterns don't exist) | **H-ISAC; FDA premarket cybersecurity; IEC 62443; IEC 81001-5-1; HIPAA; ISO 14971 / AAMI TIR57 mapping from `risk-rating.md`** | asset-centric (signing keys); attack tree on safety-critical path; **STPA on safety-critical control loops** | Code-centric on parser/protocol code; named adversary if applicable; **risk-prioritized cyber-physical attack paths (Stellios) for IoMT patient rooms with multiple co-located devices** |
+| flow-centric DFD + STRIDE — **for safety-critical control loops (infusion pumps, ventilators, robotic surgery, dialysis), add STPA as swap (FDA / IEC 62304 / IEC 81001-5-1 joint artifact) or as supplement** — see `references/stpa.md` | **data-centric (PHI / device data)** + LINDDUN | ATT&CK; **CAPEC + CWE chain** (already on every §2.1 row; cite Standard-level patterns by default per `references/capec.md` — DICOM-/HL7-specific Detailed patterns don't exist) | **H-ISAC; FDA premarket cybersecurity; IEC 62443; IEC 81001-5-1; HIPAA; ISO 14971 / AAMI TIR57 mapping from `risk-rating.md`** | asset-centric (signing keys); attack tree on safety-critical path; **STPA on safety-critical control loops** | Code-centric on parser/protocol code; named adversary if applicable; **risk-prioritized cyber-physical attack paths (Stellios) for IoMT patient rooms with multiple co-located devices** |
 
 ## Patient as an asset
 
@@ -129,7 +129,7 @@ Cite at the strategic stratum (§2.3) when applicable:
 
 ## Cross-references
 
-- DICOM / HL7 / FHIR STRIDE specifics + medical CAPEC subset: `dicom-hl7.md`.
+- DICOM / HL7 worked STRIDE example: `worked-examples.md` § "per-element STRIDE threats (PACS)"; clinical-protocol CAPEC handling: `references/capec.md`.
 - DICOM data-centric worked example: `worked-examples.md` § "data-centric pass on a DICOM study".
 - PACS DFD worked example: `worked-examples.md` § "small clinical PACS DFD".
 - Medication-administration sequence + infusion-pump state machine: `worked-examples.md`.

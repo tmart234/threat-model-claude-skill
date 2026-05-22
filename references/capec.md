@@ -3,7 +3,7 @@
 > **Last verified**: 2026-05 against the live CAPEC catalog (capec.mitre.org). CAPEC IDs and CWE references in this file were spot-checked at that date; the catalog updates regularly, so re-confirm pattern numbers when citing. Re-verify quarterly or whenever a referenced pattern is added/retired.
 > **Sources paraphrased**: MITRE CAPEC (public domain) and MITRE CWE (public domain). Cite the upstream pattern ID directly in any output that references it — paraphrasing pattern names and CWE numbers in this file does not require attribution per upstream license, but the threat-model artifact this skill produces should still cite `MITRE CAPEC` and `MITRE CWE` once in its references section.
 
-> **Related**: ← `SKILL.md` • `stride-prompts.md` (STRIDE is the input to the CAPEC chain) • `centric-methods.md` (CAPEC is a characterization layer, not an entry point) • `methodologies.md` § "The hybrid layout" (CAPEC's place in the operational stratum). Industry-specific CAPEC subsets (e.g. the medical-device / DICOM / HL7 working set) live in the relevant `industries/<industry>/` pack.
+> **Related**: ← `SKILL.md` • `stride-prompts.md` (STRIDE is the input to the CAPEC chain) • `centric-methods.md` (CAPEC is a characterization layer, not an entry point) • `methodologies.md` § "The hybrid layout" (CAPEC's place in the operational stratum). Industry-specific CAPEC guidance (e.g. for medical-device / DICOM / HL7 work) lives in the relevant `industries/<industry>/` pack — for medical, `industries/medical/domain-notes.md`.
 
 This file is the working reference for CAPEC (Common Attack Pattern Enumeration and Classification, MITRE) inside this skill's hybrid output. CAPEC is one of the operational-stratum characterization layers (see `methodologies.md` § "The hybrid layout"). It is **not** an entry point — you don't enumerate threats from CAPEC; you map already-enumerated threats to CAPEC patterns to make them concrete and traceable.
 
@@ -176,7 +176,7 @@ For embedded, ICS, and hardware work the relevant CAPEC subset is small enough t
 | Decompression bomb / oversized payload | CAPEC-130 | Availability + safety implication if it wedges processing |
 | Operator credential phishing | CAPEC-98 (Phishing) | Domain: Social Engineering (CAPEC-403) |
 
-Industry-specific protocol subsets — e.g. the medical-device / DICOM / HL7 working set — live in the relevant `industries/<industry>/` pack.
+Industry-specific protocol CAPEC guidance — e.g. for medical-device / DICOM / HL7 work — lives in the relevant `industries/<industry>/` pack (for medical, `industries/medical/domain-notes.md`).
 
 ## Honest about CAPEC coverage
 

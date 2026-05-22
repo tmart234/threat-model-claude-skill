@@ -1,6 +1,12 @@
 ---
 name: threat-modeler
 description: 'Use when the user asks the assistant to *produce* a threat model, security architecture review, attack-surface analysis, or "what can go wrong with this system" — typically against a paste of an architecture, design, spec, code, or component list — or when they name a methodology (STRIDE, LINDDUN, PASTA, STPA) and ask for design-time analysis of *their* system. Also use for regulatory threat-model deliverables (FDA premarket cybersecurity, IEC 81001-5-1, IEC 62443, ISO 26262 cyber). The trigger is the request to *produce an artifact*, not the mention of a term. Do **not** use for educational queries, definitions, methodology comparisons not tied to a specific system, coursework, pen-test planning, vulnerability scanning, incident response, SBOM generation, threat intel, CVE triage, or passing references to STRIDE / DFD / "attack surface" in unrelated discussions. When in doubt: is the user asking me to produce an artifact about a system they''ve described? If yes, use the skill; if no, answer directly.'
+license: Apache-2.0
+compatibility: 'Produces a Markdown threat-model document and runs fully offline — no network access or runtime dependencies for the core workflow. The optional TM-BOM JSON validation step uses the check-jsonschema CLI (pip install check-jsonschema). Portable across Claude.ai, Claude Code, and the API.'
+metadata:
+  author: tmart234
+  version: 1.0.0
+  repository: https://github.com/tmart234/threat-model-claude-skill
 ---
 
 # Threat Modeler
@@ -215,7 +221,7 @@ Read on demand. Each file carries its own `Related:` cross-links and a "canonica
 
 Assets: blank template `assets/threat-model-template.md`; TM-BOM starter `assets/tm-bom-example.json`; OWASP TML JSON schema (v1.0.2) for TM-BOM validation `assets/threat-model.schema.json`.
 
-**Industry packs.** Industry-specific depth lives in `industries/<industry>/` — an optional, self-contained vertical pack loaded on demand for systems in that domain. `industries/medical/` is the worked example: medical devices / PACS / DICOM / IoMT — §1 intake template, default layer mix, ISO 14971 / AAMI TIR57 mapping, clinical-context CVSS, DICOM/HL7 STRIDE specifics and CAPEC subset, patient-as-asset framing, regulators, and end-to-end worked examples. The core skill (`SKILL.md` + `references/` + `assets/`) is industry-agnostic and depends on nothing under `industries/`; deleting the folder leaves a fully-functional general-purpose threat modeler. Entry point and per-file index: `industries/medical/README.md`; to build another vertical, mirror that structure. The README at the repo root documents the adaptation workflow.
+**Industry packs.** Industry-specific depth lives in `industries/<industry>/` — an optional, self-contained vertical pack loaded on demand for systems in that domain. `industries/medical/` is the worked example: medical devices / PACS / DICOM / IoMT — §1 intake template, default layer mix, ISO 14971 / AAMI TIR57 mapping, clinical-context CVSS, DICOM/HL7 STRIDE specifics, patient-as-asset framing, regulators, and end-to-end worked examples. The core skill (`SKILL.md` + `references/` + `assets/`) is industry-agnostic and depends on nothing under `industries/`; deleting the folder leaves a fully-functional general-purpose threat modeler. Entry point and per-file index: `industries/medical/README.md`; to build another vertical, mirror that structure. The README at the repo root documents the adaptation workflow.
 
 ## Producing the TM-BOM (machine-readable artifact)
 

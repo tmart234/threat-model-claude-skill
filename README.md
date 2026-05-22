@@ -62,7 +62,6 @@ threat-modeler/
     └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
         ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
         ├── domain-notes.md              # §1 intake template, layer mix, patient-as-asset, regulators, TIR57 workflow
-        ├── dicom-hl7.md                 # DICOM / HL7 / FHIR STRIDE specifics + medical CAPEC subset
         ├── risk-rating.md               # ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS
         └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
 ```

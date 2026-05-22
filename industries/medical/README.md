@@ -13,7 +13,6 @@ It is **optional and self-contained**. Delete `industries/medical/` and the core
 | File | What it carries |
 |---|---|
 | `domain-notes.md` | The §1 medical-device intake template; the Four Questions ↔ TIR57 / ISO 14971 joint-workflow mapping; default layer mix and the medical decision-matrix row; patient-as-asset framing; STPA swap-vs-supplement guidance; attack-trees-in-medical-work caution; clinical workflow misuse; IoMT multi-device modeling; regulators and threat-intel sources. **Start here.** |
-| `dicom-hl7.md` | DICOM / HL7 v2 / FHIR protocol-level STRIDE specifics; medical STRIDE seed prompts; the medical-device CAPEC subset; a worked CAPEC → CWE → ATT&CK → D3FEND chain. |
 | `risk-rating.md` | The ISO 14971 / AAMI TIR57 `severity × P1 × P2` mapping for regulatory submissions; FMEA-style scoring note; clinical-context CVSS scoring (MITRE rubric methods). |
 | `worked-examples.md` | End-to-end medical worked examples: the small clinical PACS DFD; per-element STRIDE threats; the data-centric pass on a DICOM study; the medication-administration sequence diagram; the smart infusion-pump state machine. |
 
