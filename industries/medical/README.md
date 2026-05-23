@@ -2,11 +2,14 @@
 
 This folder is the **medical-device industry pack** for the `threat-modeler` skill. It collects every medical-specific default, regulatory mapping, protocol detail, and worked example in one place, separate from the industry-agnostic methodology in `references/`.
 
-It is **optional and self-contained**. Delete `industries/medical/` and the core skill still works as a general-purpose threat modeler — it just loses medical depth. Nothing in `references/` or `SKILL.md` depends on this folder; the dependency runs one way (this folder references `references/`, never the reverse).
+**Two levels of optionality — don't conflate them:**
+
+- **Repo-level (optional):** the pack is self-contained. Deleting `industries/medical/` leaves a working general-purpose threat modeler — nothing in `references/` or `SKILL.md` depends on this folder. The dependency runs one way (this folder references `references/`, never the reverse).
+- **Modeling-time (required when applicable):** when the pack *is* present in the skill and the system is in-domain (see triggers below), the pack's §1 intake, default layer mix, regulator list, and asset/actor framing are **required** — part of the threat model, not opt-in.
 
 ## When the skill loads this
 
-`SKILL.md` points here on demand when the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, an IoMT clinical environment, or anything heading for FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR review. For non-medical systems the skill never loads this folder.
+Triggers (any): the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, an IoMT clinical environment, or heading for FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR review. When any trigger matches and this pack is present, load it. For non-medical systems the pack never loads.
 
 ## Files
 

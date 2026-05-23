@@ -5,7 +5,7 @@
 
 > **Related**: ← `industries/medical/README.md` • `risk-rating.md` (ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS) • `worked-examples.md` (PACS DFD, data-centric pass, infusion-pump diagrams). Generic core: `SKILL.md` § "Picking supplements" • `references/stpa.md` (safety-critical control loops) • `references/environments.md` § "Multi-device shared-space modeling" (IoMT room composition).
 
-Load this (and the rest of `industries/medical/`) when the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, or a clinical environment with multiple co-located devices (Internet of Medical Things — IoMT). The skill's industry-agnostic defaults stay the same; this folder collects the medical-specific defaults, regulators, and gotchas in one place. It is an optional, self-contained vertical pack — delete the folder and the core skill still functions as a generic threat modeler.
+Load this (and the rest of `industries/medical/`) when the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, or a clinical environment with multiple co-located devices (Internet of Medical Things — IoMT). When present and applicable, the pack frames the model — not opt-in at modeling time. The skill's industry-agnostic defaults stay the same; this folder collects the medical-specific defaults, regulators, and gotchas in one place. (Self-contained at the repo level: deleting `industries/medical/` leaves a working general-purpose threat modeler — the dependency runs one way.)
 
 ## Medical-device §1 intake template
 
