@@ -4,6 +4,122 @@ A Claude skill that produces structured hybrid threat models (contextual / opera
 
 See `SKILL.md` for the full skill body, `references/` for on-demand methodology details (industry-agnostic), `industries/` for optional industry-specific vertical packs, `assets/threat-model-template.md` for a blank template, `assets/tm-bom-example.json` for a worked TM-BOM JSON example, and `assets/threat-model.schema.json` for the bundled OWASP Threat Model Library JSON schema (v1.0.2) used to validate emitted TM-BOMs.
 
+## Methodology lineage and outputs
+
+The diagram below shows the published sources the skill composes (threat enumeration, safety analysis, risk scoring, hybrid framing, attack catalogs, compliance), and the artifacts it ships — a single markdown report structured by Shostack's Four Question Framework, with an optional OWASP TML TM-BOM JSON companion.
+
+```mermaid
+flowchart LR
+    %% ============== 1. THREAT ENUMERATION ==============
+    subgraph TE["🛡️ Threat enumeration<br/>(the per-element lenses)"]
+        direction TB
+        Shostack["📕 <b>Shostack (2014)</b><br/><i>Threat Modeling: Designing for Security</i> (Wiley)<br/>— defines DFD3 + STRIDE-Per-Element +<br/>the Four Question Framework"]
+        STRIDE["<b>Microsoft STRIDE</b><br/>(Kohnfelder, Garg, Osterman)<br/>— six-category threat mnemonic"]
+        LINDDUN["<b>LINDDUN</b> (linddun.org)<br/>— STRIDE's equivalent for privacy threats"]
+    end
+
+    %% ============== 2. SAFETY ANALYSIS ==============
+    subgraph Safety["🚨 Safety analysis<br/>(loaded when worst case is physical harm)"]
+        direction TB
+
+        subgraph STPABox["🔬 STPA lineage — the gold-standard hazard analysis"]
+            direction TB
+            Leveson["<b>Leveson (2011)</b> <i>Engineering a Safer World</i> (MIT)<br/>— original STPA, loss-driven hazard analysis"]
+            YoungLev["<b>Young &amp; Leveson (2014)</b> CACM 57(2)<br/>— STPA-Sec, security extension"]
+            SafeSec["<b>Friedberg et al. (2017)</b> JISA 34<br/>— STPA-SafeSec, joint safety+security workflow<br/>+ component-layer mapping"]
+            Thomas["<b>Thomas (2013)</b> MIT thesis<br/>— UCA state-space refinement"]
+            Khalil["<b>Khalil, Bahsi &amp; Korõtko (2023)</b><br/>— recent STPA application"]
+        end
+
+        ISO14971["<b>ISO 14971 + AAMI TIR57</b><br/>— medical safety risk file +<br/>P1×P2 cyber-to-safety bridge (STPA feeds this)"]
+        SafetyStd["<b>IEC 61508 · 62304 · 81001-5-1 · ISO 26262</b><br/>— sector functional-safety standards"]
+    end
+
+    %% ============== 3. RISK & SCORING ==============
+    subgraph Risk["📊 Risk analysis, scoring &amp; output schema"]
+        direction TB
+        NIST154["<b>NIST SP 800-154 Draft</b> Souppaya &amp; Scarfone (2016)<br/>— data-centric threat modeling workflow"]
+        PASTA["<b>UcedaVelez &amp; Morana (2015)</b><br/><i>Risk Centric TM: PASTA</i> (Wiley)<br/>— business-impact risk framing"]
+        Stellios["<b>Stellios et al. (2021)</b> Comp &amp; Sec 107<br/>— CVV scoring + P1·P2·P3 cyber-physical hop pruning"]
+        CVSS["<b>CVSS</b> (FIRST.org) + <b>MITRE Medical-Device CVSS Rubric</b><br/>— per-threat severity scoring"]
+        OWASPRR["<b>OWASP Risk Rating Methodology</b><br/>— alt likelihood × impact scoring"]
+        TML["<b>OWASP Threat Model Library</b> JSON schema v1.0.2<br/>— output contract (CycloneDX TM-BOM aligned)"]
+    end
+
+    %% ============== 4. HYBRID FRAMING ==============
+    subgraph Framing["🧩 Hybrid framing &amp; community guidance"]
+        direction TB
+        Tatam["<b>Tatam et al. (2021)</b> Heliyon 7<br/>— literature review: no single method covers all APTs;<br/>mature programs layer methods"]
+        Manifesto["📜 <b>Threat Modeling Manifesto</b> (2020, CC-BY 4.0)<br/>— values, principles, patterns, anti-patterns"]
+        OWASPPB["<b>OWASP Threat Modeling Playbook</b> (Toreon)<br/>— DFD3 conformance, artifact taxonomy,<br/>silent-transference anti-pattern"]
+        MDIC["<b>MDIC / MITRE Playbook for Threat</b><br/><b>Modeling Medical Devices</b><br/>— Figure 16 joint TIR57 / ISO 14971 workflow"]
+    end
+
+    %% ============== 5. ATTACK CATALOGS ==============
+    subgraph Catalogs["🎯 Attack &amp; weakness catalogs (cited per threat)"]
+        direction TB
+        MITRECat["<b>MITRE ATT&amp;CK · CAPEC · CWE · D3FEND</b><br/>— techniques, attack patterns,<br/>weaknesses, defensive countermeasures"]
+        KillChain["<b>Lockheed Martin Cyber Kill Chain</b><br/>— intrusion-phase labels for §2.2 operational stratum"]
+        OWASPTop["<b>OWASP LLM Top 10 · ML Security Top 10</b><br/>— AI-specific threat lists"]
+    end
+
+    %% ============== 6. COMPLIANCE ==============
+    subgraph Compliance["⚖️ Compliance, sector regulations &amp; protocols"]
+        direction TB
+        NIST["<b>NIST CSF · AI RMF · SP 800-53r5</b><br/>— control families, P/D/R/R tags, AI governance"]
+        Regs["<b>FDA premarket cyber · HIPAA · GDPR · PCI ·</b><br/><b>EU AI Act · MDR / IVDR</b><br/>— regulatory framings the §2.3 stratum must compose with"]
+        Protocols["<b>DICOM · HL7 v2 / FHIR</b><br/>— domain protocols (medical vertical pack)"]
+    end
+
+    Mermaid["📐 <b>Mermaid</b> (rendering only)<br/>— DFD / sequence / state diagrams"]
+
+    %% ============== SKILL ==============
+    Skill[["⚙️ <b>threat-modeler skill</b><br/>SKILL.md · references/ ·<br/>industries/ · assets/"]]
+
+    TE         ==> Skill
+    Safety     ==> Skill
+    Risk       ==> Skill
+    Framing    ==> Skill
+    Catalogs   ==> Skill
+    Compliance ==> Skill
+    Mermaid    ==> Skill
+
+    %% ============== OUTPUTS ==============
+    subgraph Outputs["📤 Outputs — structured by Shostack's Four Questions"]
+        direction TB
+        Report["📑 <b>Threat model report</b> — single markdown file (always shipped)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q1 · What are we working on?</b><br/>§1 scope · assumptions register (ASM#) · asset table (AS#)<br/>DFD with trust-boundary subgraphs ·<br/>technology / environment / ownership per zone<br/>Optional: sequence / state diagrams · data-of-interest block<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q2 · What can go wrong?</b><br/>§2.1.a flow-centric STRIDE-Per-Element (always)<br/>§2.1.b supplementary entry-point pass — data / asset /<br/>user-needs / process / code-centric (when warranted)<br/>§2.1.c LINDDUN privacy + AI/ML threat list (when applicable)<br/>§2.1.d threat trees for top 1–2 highest-value threats<br/>§2.2 operational — ATT&amp;CK / kill-chain / CVE / detection (when used)<br/>§2.3 strategic — sector / regulator / named-adversary (when used)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q3 · What are we going to do about it?</b><br/>§3 single prioritized mitigation table across present strata<br/>Per threat: Mitigate / Eliminate / Transfer / Accept<br/>Layered Protect → Detect → Respond → Recover control stacks<br/>Derived security requirements (SR-###) with verification activity<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q4 · Did we do a good enough job?</b><br/>§4 model/reality conformance · every threat has a response ·<br/>every present section populated<br/>Open questions · next-review trigger · changelog<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Conditional overlays:</b><br/>+ STPA losses / hazards / constraints in §1 and<br/>hazard scenarios cross-referenced (H-#) from §2 threats —<br/>when worst case is physical harm<br/>+ medical §1 context fields (device class, intended use,<br/>invasiveness, user roles) + §2.3 sector framing —<br/>when medical industry pack loads"]
+        TMBOM["📦 <b>TM-BOM JSON</b> — optional separate file<br/>OWASP TML v1.0.2 schema — for tracker / pipeline import"]
+    end
+
+    Skill ==> Report
+    Skill -.-> TMBOM
+
+    %% ============== STYLING ==============
+    classDef te    fill:#dbeafe,stroke:#1d4ed8,stroke-width:1px,color:#000
+    classDef saf   fill:#fee2e2,stroke:#b91c1c,stroke-width:1px,color:#000
+    classDef stpa  fill:#fecaca,stroke:#991b1b,stroke-width:2px,color:#000
+    classDef risk  fill:#ede9fe,stroke:#6d28d9,stroke-width:1px,color:#000
+    classDef fram  fill:#fef3c7,stroke:#a16207,stroke-width:1px,color:#000
+    classDef cat   fill:#fce7f3,stroke:#be185d,stroke-width:1px,color:#000
+    classDef comp  fill:#fef9c3,stroke:#854d0e,stroke-width:1px,color:#000
+    classDef tool  fill:#f5f5f4,stroke:#57534e,stroke-width:1px,color:#000
+    classDef skill fill:#d1fae5,stroke:#047857,stroke-width:2.5px,color:#000
+    classDef out      fill:#cffafe,stroke:#0e7490,stroke-width:1.5px,color:#000
+    classDef optout   fill:#ecfeff,stroke:#0891b2,stroke-width:1.5px,stroke-dasharray:6 4,color:#000
+
+    class Shostack,STRIDE,LINDDUN te
+    class ISO14971,SafetyStd saf
+    class Leveson,YoungLev,SafeSec,Thomas,Khalil stpa
+    class NIST154,PASTA,Stellios,CVSS,OWASPRR,TML risk
+    class Tatam,Manifesto,OWASPPB,MDIC fram
+    class MITRECat,KillChain,OWASPTop cat
+    class NIST,Regs,Protocols comp
+    class Mermaid tool
+    class Skill skill
+    class Report out
+    class TMBOM optout
+```
+
 ## Intended use
 
 The skill is general-purpose — it scales down to a low-stakes internal web app (DFD + STRIDE-Per-Element + a response per threat is a complete deliverable) and up to regulated safety-critical work. The **core skill** (`SKILL.md` + `references/` + `assets/`) is industry-agnostic. **Industry depth** is layered on top through optional vertical packs under `industries/`, loaded on demand.
