@@ -33,11 +33,12 @@ equipment, or to the environment? (Medical devices, ICS, automotive,
 aerospace, robotics, drones, building control with safety implications,
 consumer IoT that controls something dangerous. Trigger is the
 *consequence*, not control-loop shape or regulator presence.)
-  → Add STPA. Default to supplement mode; switch to swap when a regulator
-    requires the joint safety+security artifact (FDA premarket cybersec,
-    IEC 62304, IEC 81001-5-1, IEC 61508, ISO 26262) or when the system is
-    purely a control loop with negligible non-control attack surface.
-    Deep dive (with full mode-selection guidance): stpa.md.
+  → Add STPA as a supplement (always — never as a swap). §2.1.a STRIDE
+    keeps the cyber surface; §2.1.e carries the STPA hazard scenarios.
+    Regulators that ask for a joint safety+security artifact
+    (FDA premarket cybersec, IEC 62304, IEC 81001-5-1, IEC 61508,
+    ISO 26262) accept cross-referenced threats + hazard scenarios as
+    the integration form. Deep dive: stpa.md.
 
 Privacy is the dominant concern (PII/PHI/GDPR-heavy)?
   → Use LINDDUN alongside STRIDE. Often combine with data-centric entry point.
@@ -151,16 +152,13 @@ A safety + security joint hazard analysis. "STPA" in this skill is the umbrella 
 
 What STPA generates is **hazard scenarios**, not threats. Adversarial-cause hazard scenarios are threat-shaped; non-adversarial-cause hazard scenarios are safety-failure-shaped. The output is a superset of what STRIDE produces.
 
-**Two modes. Pick by what artifact the team needs:**
+**Always a supplement, never a swap.** STPA runs alongside flow-centric + STRIDE; §2.1.a/b run normally and STPA adds a new pass (§2.1.e) producing hazard scenarios that cross-reference threats and capture non-adversarial safety failures STRIDE misses. STPA centres on the control loop and under-weights confidentiality and audit threats — the cyber surface (telemetry, OTA, admin UI, mobile companion app, audit logs) needs STRIDE-on-DFD coverage that swap-mode would lose. Regulators that ask for a joint safety+security artifact (FDA premarket cybersecurity, IEC 62304, IEC 81001-5-1, IEC 61508, ISO 26262) accept cross-referenced threats + hazard scenarios as the integration form. Background and the supplement-only argument: `stpa.md` § "How STPA fits".
 
-- **Swap mode** — STPA replaces flow-centric DFD + STRIDE for the contextual core. Use when regulators require the joint safety+security artifact anyway (FDA premarket cybersecurity for control-loop devices; IEC 62304 + IEC 81001-5-1 for medical software; IEC 61508 for industrial functional safety; ISO 26262 for automotive), when the team is greenfield on both safety and threat modeling, or when the system is purely a control loop with negligible non-control attack surface.
-- **Supplement mode** — STPA runs alongside flow-centric + STRIDE. §2.1.a/b run normally; STPA adds a new pass that produces hazard scenarios cross-referencing threats and capturing non-adversarial safety failures STRIDE misses. Use when an existing STRIDE practice / threat-model artifact exists, when there's substantial non-control attack surface (telemetry, OTA, admin UI, mobile companion app), when the security review is independent of the safety case, or when safety and security functions are owned by separate teams.
-
-When **not** to use either mode: worst case is a data breach or unauthorized access (use STRIDE alone — STPA under-weights confidentiality and audit threats); no controlled physical process.
+When **not** to use STPA at all: worst case is a data breach or unauthorized access (use STRIDE alone); no controlled physical process.
 
 Output shape: Losses → Hazards → Constraints → Control layer → Component layer → UCAs → System flaws → Hazard-scenario trees → Mitigations at control or component layer + requirements traced to constraints.
 
-Deep dive — both modes, workflow, ID conventions, two-layer system model, integrity/availability causal-factor tables, mitigation strategy effectiveness, Q4 additions: `stpa.md`.
+Deep dive — workflow, ID conventions, two-layer system model, integrity/availability causal-factor tables, mitigation strategy effectiveness, Q4 additions: `stpa.md`.
 
 ## MITRE ATT&CK + Cyber Kill Chain
 
@@ -235,8 +233,8 @@ This is a cheat sheet, not a straitjacket. The "core" cell is what the contextua
 |---|---|---|---|---|---|---|
 | Generic web app | flow-centric DFD + STRIDE | user-needs-centric (business logic) | ATT&CK on top threats | OWASP Top 10 framing; sector if regulated | LINDDUN (if PII); CWE on code findings | Process-centric (if ops-heavy); attack tree (one high-value flow) |
 | Cloud-native multi-tenant SaaS | flow-centric DFD + STRIDE | user-needs-centric (tenancy + RBAC); process-centric (deploy / on-call) | ATT&CK; CSP shared-responsibility map | Sector regulator; SOC 2 / ISO 27001 framing | LINDDUN (if PII); asset-centric (signing keys, KMS roots) | Attack tree on tenant-isolation breach |
-| ICS / SCADA / OT | flow-centric DFD + STRIDE — **when the control loop's worst case is physical (process upset, equipment damage, operator injury), add STPA as swap (IEC 61508 / IEC 62443 joint artifact) or supplement** — see `stpa.md` | asset-centric (control loop, HMI, PLC) + process-centric | ATT&CK for ICS; kill chain | **E-ISAC; CISA ICS-CERT advisories; IEC 62443; named-adversary context (sector is targeted)** | Attack tree (one safety-critical path); **STPA on safety-critical control loops** | LINDDUN if operator PII; data-centric on setpoint integrity; **risk-prioritized cyber-physical attack paths (Stellios) when multiple devices share a physical space / RF medium and the cross-device path is the threat** |
-| Embedded / IoT | flow-centric DFD + STRIDE — **for control-loop devices (automotive ECUs, robotics, drones), add STPA as swap (ISO 26262 joint artifact) or supplement** | data-centric (firmware image; device keys); asset-centric | ATT&CK | Sector regulator; supply-chain framing (SBOM, signed firmware) | Code-centric on bootloader / parser; attack tree on firmware-signing bypass | LINDDUN if device collects PII; **STPA for control-loop devices**; **risk-prioritized cyber-physical attack paths (Stellios) when several devices share a physical space (smart building, vehicle cabin, robotics cell) and per-element STRIDE misses cross-device P2/P3 hops** |
+| ICS / SCADA / OT | flow-centric DFD + STRIDE — **when the control loop's worst case is physical (process upset, equipment damage, operator injury), add STPA as a supplement** (IEC 61508 / IEC 62443 joint artifact via cross-referenced threats + hazard scenarios) — see `stpa.md` | asset-centric (control loop, HMI, PLC) + process-centric | ATT&CK for ICS; kill chain | **E-ISAC; CISA ICS-CERT advisories; IEC 62443; named-adversary context (sector is targeted)** | Attack tree (one safety-critical path); **STPA on safety-critical control loops** | LINDDUN if operator PII; data-centric on setpoint integrity; **risk-prioritized cyber-physical attack paths (Stellios) when multiple devices share a physical space / RF medium and the cross-device path is the threat** |
+| Embedded / IoT | flow-centric DFD + STRIDE — **for control-loop devices (automotive ECUs, robotics, drones), add STPA as a supplement** (ISO 26262 joint analysis via cross-referenced threats + hazard scenarios) | data-centric (firmware image; device keys); asset-centric | ATT&CK | Sector regulator; supply-chain framing (SBOM, signed firmware) | Code-centric on bootloader / parser; attack tree on firmware-signing bypass | LINDDUN if device collects PII; **STPA for control-loop devices**; **risk-prioritized cyber-physical attack paths (Stellios) when several devices share a physical space (smart building, vehicle cabin, robotics cell) and per-element STRIDE misses cross-device P2/P3 hops** |
 | AI / ML system | flow-centric DFD + STRIDE | **data-centric (training data; model weights)** + AI/ML-specific threat list (prompt injection, model extraction, training-data poisoning, etc.) | ATT&CK; OWASP LLM Top 10; OWASP ML Security Top 10 | Sector framing; AI-specific regulator (EU AI Act, NIST AI RMF) | LINDDUN (if PII in training data); attack tree on model extraction | Code-centric on inference pipeline |
 | Greenfield internal tool, low stakes | flow-centric DFD + STRIDE | asset-centric (single-pass, light) | ATT&CK on top 3 threats | One paragraph: sector + regulator | — | (keep light) |
 

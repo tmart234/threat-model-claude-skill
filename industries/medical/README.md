@@ -5,7 +5,7 @@ This folder is the **medical-device industry pack** for the `threat-modeler` ski
 **Two levels of optionality — don't conflate them:**
 
 - **Repo-level (optional):** the pack is self-contained. Deleting `industries/medical/` leaves a working general-purpose threat modeler — nothing in `references/` or `SKILL.md` depends on this folder. The dependency runs one way (this folder references `references/`, never the reverse).
-- **Modeling-time (required when applicable):** when the pack *is* present in the skill and the system is in-domain (see triggers below), the pack's §1 intake, default layer mix, regulator list, and asset/actor framing are **required** — part of the threat model, not opt-in.
+- **Modeling-time (required when applicable):** when the pack *is* present in the skill and the system is in-domain (see triggers below), the pack's §1 context, default layer mix, regulator list, and asset/actor framing are **required** — part of the threat model, not opt-in.
 
 ## When the skill loads this
 
@@ -15,7 +15,7 @@ Triggers (any): the system is a medical device, a PACS / RIS / VNA, a DICOM- or 
 
 | File | What it carries |
 |---|---|
-| `domain-notes.md` | The §1 medical-device intake template; the Four Questions ↔ TIR57 / ISO 14971 joint-workflow mapping; default layer mix and the medical decision-matrix row; patient-as-asset framing; STPA swap-vs-supplement guidance; attack-trees-in-medical-work caution; clinical workflow misuse; IoMT multi-device modeling; regulators and threat-intel sources. **Start here.** |
+| `domain-notes.md` | Medical-device §1 context (fields the pack adds to §1 output); the Four Questions ↔ TIR57 / ISO 14971 joint-workflow mapping; default layer mix and the medical decision-matrix row; patient-as-asset framing; STPA supplement guidance; attack-trees-in-medical-work caution; clinical workflow misuse; IoMT multi-device modeling; regulators and threat-intel sources. **Start here.** |
 | `risk-rating.md` | The ISO 14971 / AAMI TIR57 `severity × P1 × P2` mapping for regulatory submissions; FMEA-style scoring note; clinical-context CVSS scoring (MITRE rubric methods). |
 | `worked-examples.md` | End-to-end medical worked examples: the small clinical PACS DFD; per-element STRIDE threats; the data-centric pass on a DICOM study; the medication-administration sequence diagram; the smart infusion-pump state machine. |
 
@@ -23,7 +23,7 @@ Triggers (any): the system is a medical device, a PACS / RIS / VNA, a DICOM- or 
 
 This pack is the worked example referenced by the repo `README.md` § "Adapting to other industries". To build another vertical (automotive, aerospace, finance, energy / utilities, rail, defense, pharma manufacturing, etc.), create `industries/<industry>/` mirroring this structure:
 
-- A **§1 intake template** — the structured fields a regulator or domain reviewer expects in the system description (device-class equivalent, intended use, operational envelope, criticality tier, user roles).
+- A **§1 context block** — the structured fields a regulator or domain reviewer expects in the system description (device-class equivalent, intended use, operational envelope, criticality tier, user roles). Surface them as part of §1 output when the pack loads.
 - **Default layer mix** — which strata and methodologies (STRIDE, LINDDUN, STPA, data-centric) load by default for this domain, plus the domain's decision-matrix row.
 - **Domain-specific STRIDE / CAPEC notes** — protocols and abuse patterns the generic prompts don't surface (DICOM C-STORE for medical; CAN bus / UDS for automotive; Modbus / DNP3 for ICS; ISO 20022 for payments).
 - **Regulatory and sector list** — the standards, regulators, and ISACs the threat model must compose with.

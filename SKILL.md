@@ -53,7 +53,7 @@ Cluster questions; don't fire one at a time. Two or three turns of clustered que
 
 **Round 1 — Scope and system understanding (Q1).** Capture: a one-paragraph system description; external entities (users, other systems, third parties); major processes; data stores; where trust boundaries sit (network, process, privilege, tenant, physical); and the sensitive data flowing through. If one or two data classes dominate the threat picture, name them — they seed the data-centric supplement (`references/data-centric.md`).
 
-The §1 intake fields in `assets/threat-model-template.md` are the structured form of this — including the actor-type, storage-type, `data_sensitivity`, and scope-classification (`business_criticality` / `exposure` / `tier`) enums that the OWASP TML TM-BOM requires and that are useful for prioritization in any case. Fill them from the description; where the user doesn't volunteer a value, infer a plausible default and record it as a numbered assumption (`ASM#`). Enum definitions: `references/tm-bom.md` § "Field-by-field mapping".
+The §1 fields in `assets/threat-model-template.md` are the structured form of this — including the actor-type, storage-type, `data_sensitivity`, and scope-classification (`business_criticality` / `exposure` / `tier`) enums that the OWASP TML TM-BOM requires and that are useful for prioritization in any case. Fill them from the description; where the user doesn't volunteer a value, infer a plausible default and record it as a numbered assumption (`ASM#`). Enum definitions: `references/tm-bom.md` § "Field-by-field mapping".
 
 **Industry pack load rule — required when present and applicable, not opt-in.** If `industries/<X>/domain-notes.md` exists in the skill **and** the system is in domain `X` (per the pack's README triggers), the pack loads — its §1 fields, default layer mix, regulator list, and asset/actor framing apply automatically. Today's bundled pack is `industries/medical/`: load for medical devices, PACS / RIS / VNA, DICOM- or HL7-adjacent services, IoMT clinical environments, and FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR submissions. Start at `industries/medical/README.md`. For non-medical systems, no medical pack loads.
 
@@ -188,7 +188,7 @@ Two axes — keep them separate (canonical generation-vs-characterization framin
 | PASTA stage 1 (business impact) | Char | Executive sign-off or regulator-requested executive risk view | §2.3 | `references/methodologies.md` § PASTA |
 | OCTAVE / VAST reference | Char | Part of org / portfolio-level program (not per-system) | §2.3 | `references/methodologies.md` |
 
-**STPA — methodology-level swap or supplement, not a centric pass.** Load whenever any plausible worst case is physical harm (medical, ICS, automotive, aerospace, robotics, dangerous IoT). Swap mode replaces flow-centric DFD + STRIDE for the contextual core when a regulator requires the joint artifact; supplement mode runs alongside (default). Deep dive: `references/stpa.md`.
+**STPA — methodology-level supplement, not a centric pass.** Load whenever any plausible worst case is physical harm (medical, ICS, automotive, aerospace, robotics, dangerous IoT). Runs alongside flow-centric + STRIDE, adding hazard scenarios that cross-reference threats and capture non-adversarial safety failures STRIDE misses. STRIDE keeps the cyber-only surface (telemetry, OTA, admin UI, audit) where STPA under-covers. Deep dive: `references/stpa.md`.
 
 **Industry packs.** When the skill has `industries/<X>/` and the system is in domain `X`, the pack's default layer mix overrides these generic defaults — see `industries/<X>/README.md`. Today: `industries/medical/`. Environment patterns (embedded / IoT / OT / cloud-native / AI-ML / third-party): `references/environments.md` § "Domain notes".
 
@@ -207,7 +207,7 @@ Read on demand. Each file carries its own `Related:` cross-links and a "canonica
 - `validation.md` — Q4 deep dive: conformance, the three Shostack checklists, pen testing, third-party-code threats.
 - `manifesto.md` — Manifesto values / principles / patterns / anti-patterns, the failure-mode catalog.
 - `risk-rating.md` — the AV/PR/AC + CIA scheme, §3 sort heuristic, TM-BOM `risks[]` translation, clinical-context CVSS, ISO 14971 / TIR57 mapping.
-- `stpa.md` — safety + security joint hazard analysis, two modes. Load when a worst case is physical harm.
+- `stpa.md` — safety + security joint hazard analysis; runs as a supplement to flow-centric + STRIDE. Load when a worst case is physical harm.
 - `examples.md` — pointer to the OWASP Threat Model Library worked examples.
 - `tm-bom.md` — TM-BOM emission procedure. Load only when emitting a TM-BOM.
 

@@ -10,7 +10,7 @@ The skill is general-purpose — it scales down to a low-stakes internal web app
 
 The deeper machinery is aimed at:
 
-- **Medical devices and clinical systems** — FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, EU MDR / IVDR, HIPAA, H-ISAC sector framing; PACS / RIS / VNA, DICOM- and HL7-adjacent services, IoMT / multi-device clinical rooms. Includes a §1 intake template aligned to regulatory submissions, the AAMI TIR57 `P1 × P2` cyber-to-safety bridge into ISO 14971, and the FDA-aligned CVSS rubric for medical devices. This depth lives in the `industries/medical/` vertical pack — see `industries/medical/README.md`.
+- **Medical devices and clinical systems** — FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, EU MDR / IVDR, HIPAA, H-ISAC sector framing; PACS / RIS / VNA, DICOM- and HL7-adjacent services, IoMT / multi-device clinical rooms. Includes the §1 context block aligned to regulatory submissions, the AAMI TIR57 `P1 × P2` cyber-to-safety bridge into ISO 14971, and the FDA-aligned CVSS rubric for medical devices. This depth lives in the `industries/medical/` vertical pack — see `industries/medical/README.md`.
 - **Safety-critical systems** — anything where a worst-case outcome is physical harm to people, equipment, or the environment: medical, ICS / SCADA / OT (IEC 62443), automotive (ISO 26262 cyber), aerospace, robotics, consumer IoT that controls something dangerous. STPA / STPA-Sec joint hazard analysis lives in `references/stpa.md`; the safety-bump risk-rating rule lives in `references/risk-rating.md`.
 - **Regulated and sector-targeted software** — multi-tenant SaaS with compliance scope (PCI, GDPR, HIPAA), AI / ML systems, third-party-integrated systems, anything with a SOC handoff or sector ISAC adversary model.
 - **General software and architecture review** — web apps, cloud-native, embedded / IoT, mobile, on-prem enterprise. Per-environment trust-boundary patterns and domain notes in `references/environments.md`.
@@ -23,7 +23,7 @@ The skill is structured so industry depth lives in its own folder under `industr
 
 To add another vertical (automotive, aerospace, financial, energy / utilities, rail, defense, pharma manufacturing, etc.), create `industries/<industry>/` mirroring `industries/medical/`'s structure:
 
-- A **§1 intake template** — the structured fields a regulator or domain reviewer expects to see in the system description (device-class equivalent, intended use, operational envelope, criticality tier, user roles).
+- A **§1 context block** — the structured fields a regulator or domain reviewer expects to see in the system description (device-class equivalent, intended use, operational envelope, criticality tier, user roles). The pack surfaces them as part of §1 output when it loads.
 - **Default layer mix and a decision-matrix row** — which strata (contextual / operational / strategic) and which methodologies (STRIDE, LINDDUN, STPA, data-centric) load by default for this domain.
 - **Domain-specific STRIDE / CAPEC notes** — protocols and abuse patterns the generic prompts don't surface (DICOM C-STORE for medical, CAN bus / UDS for automotive, Modbus / DNP3 for ICS, ISO 20022 for payments, etc.).
 - **Regulatory and sector list** — the standards, regulators, and ISACs whose framing the threat model must compose with.
@@ -61,7 +61,7 @@ threat-modeler/
 └── industries/                          # Optional, deletable industry vertical packs
     └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
         ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
-        ├── domain-notes.md              # §1 intake template, layer mix, patient-as-asset, regulators, TIR57 workflow
+        ├── domain-notes.md              # §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
         ├── risk-rating.md               # ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS
         └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
 ```

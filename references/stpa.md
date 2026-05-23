@@ -27,24 +27,17 @@ Examples that should load STPA on the basis of safety impact alone:
 
 **Don't load** when the worst case is purely a data breach, financial fraud, or unauthorized access with no physical-harm path. STPA under-weights confidentiality and audit threats — use STRIDE alone.
 
-## Two modes: swap or supplement
+## How STPA fits — always as supplement
 
-STPA can be used two ways inside this skill's hybrid output. Pick by what artifact the team needs.
+STPA runs alongside flow-centric + STRIDE, never as a replacement. §2.1.a (flow-centric STRIDE-Per-Element) and §2.1.b (supplementary entry-point pass) run normally; STPA adds a new pass (§2.1.e in the template) producing hazard scenarios that cross-reference threats they propagate from (`HS-3 ← T7`) and add non-adversarial safety failures the threat model would miss (`HS-4: sensor degradation; not a threat`).
 
-**Swap mode — STPA replaces flow-centric + STRIDE for the contextual core.** The §2.1 contextual stratum becomes the STPA workflow end-to-end (Losses → Hazards → Constraints → Control layer → Component layer → UCAs → System flaws → Hazard-scenario trees). One artifact covers safety and security jointly. Use this when:
+Why supplement-only and not swap:
 
-- Regulators require the joint safety+security artifact anyway (FDA premarket cybersecurity for control-loop devices; IEC 62304 + IEC 81001-5-1 for medical software; IEC 61508 for industrial functional safety; ISO 26262 for automotive). Producing one document instead of two saves work and forces the team to confront safety/security interactions.
-- The team is greenfield on both safety analysis and threat modeling — pick STPA once rather than maintaining two parallel practices.
-- The system is purely a control loop with negligible non-control attack surface (no telemetry uploads, no admin web UI, no audit log channel). When the entire system *is* the control loop, splitting STRIDE off makes no sense.
+- **STPA under-covers the cyber surface.** Real safety-critical systems carry substantial non-control attack surface — telemetry, OTA, admin UI, mobile companion app, audit logs. STPA centres on the control loop and reliably under-weights confidentiality and audit threats; STRIDE on the DFD is where those threats surface. Dropping STRIDE to "cover safety + security in one artifact" loses the cyber-only side.
+- **Regulators want safety/security integration, not STRIDE removal.** FDA premarket cybersecurity, IEC 62304, IEC 81001-5-1, IEC 61508, and ISO 26262 expect the safety case to compose with the cybersecurity analysis — a single artifact is one way, cross-referenced threats and hazard scenarios is another. The supplement form satisfies the regulator's joint-analysis ask while preserving the STRIDE coverage the cyber side needs.
+- **Bolting STPA onto an existing STRIDE practice is lower-risk than restarting.** Teams with an existing threat-model artifact gain safety hazard analysis without losing the threat coverage they already have.
 
-**Supplement mode — STPA runs alongside flow-centric + STRIDE.** §2.1.a (flow-centric STRIDE-Per-Element) and §2.1.b (supplementary entry-point pass) run normally; STPA adds a new pass (§2.1.e in the template) that produces hazard scenarios. Hazard scenarios cross-reference threats they propagate from (`HS-3 ← T7`) and add non-adversarial safety failures the threat model would miss (`HS-4: sensor degradation; not a threat`). Use this when:
-
-- The team already has a STRIDE/DFD threat-modeling practice and an existing threat-model artifact — bolt safety hazard analysis onto it rather than restart.
-- The system has substantial non-control attack surface alongside its control loops (telemetry, OTA, audit, admin UI, mobile companion app). STRIDE+DFD covers the non-control surface; STPA covers the control loops.
-- The security review is being done independently of the safety analysis (e.g., third-party security audit on a system that already has its own safety case). The safety case stays separate; STPA borrows from it to inform the security work.
-- Safety and security functions are owned by separate teams producing separate artifacts.
-
-Both modes use the same workflow below — what differs is whether the output replaces §2.1.a/b or adds a new §2.1.e. **When in doubt, supplement** — bolting STPA onto an existing STRIDE practice is lower-risk than swapping the contextual core.
+The full STPA workflow below produces §2.1.e (hazard scenarios) — the same output regardless of whether the team is greenfield or has an existing practice. The §1 prose names this as a safety + security supplement and points at the STPA constraints (`CSTR-S-*` / `CSTR-I-*` / `CSTR-A-*`) for traceability into the safety case.
 
 ## Mapping to the Four Question Framework
 
@@ -167,12 +160,9 @@ When STPA is in scope, paste this scaffold into §1 of the threat-model document
 - **Component layer** (concrete nodes `CPT-N-x`, concrete connections `CPT-C-x`; wired vs wireless, end-to-end vs IP-routed)
 ```
 
-In §2.1 of the threat-model document, two modes apply:
+In §2.1 of the threat-model document, §2.1.a (flow-centric STRIDE-Per-Element) runs normally; add an §2.1.e "Hazard scenarios (STPA)" sub-section. Hazard scenarios cross-reference the threats they propagate from (`HS-3 ← T7`) and add non-adversarial safety failures STRIDE misses (`HS-4: sensor degradation; not a threat`).
 
-- **Swap mode**: §2.1.a (flow-centric STRIDE-Per-Element) is replaced by the STPA workflow — UCAs (`HC-N`), system flaws (`F-N`), hazard-scenario trees, integrity/availability constraints (`CSTR-I-N`, `CSTR-A-N`). STRIDE may still layer in for non-control flows (telemetry, OTA, audit) at the component layer.
-- **Supplement mode**: §2.1.a runs normally; add an §2.1.e "Hazard scenarios (STPA)" sub-section. Hazard scenarios cross-reference the threats they propagate from (`HS-3 ← T7`) and add non-adversarial safety failures STRIDE misses (`HS-4: sensor degradation; not a threat`).
-
-Q4 additions for either mode are in § "Q4 — Validation additions" above.
+Q4 additions are in § "Q4 — Validation additions" above.
 
 ## References
 
