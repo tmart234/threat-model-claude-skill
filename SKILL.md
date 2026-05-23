@@ -152,31 +152,21 @@ For the top 3–5 highest-risk threats, consider a threat tree showing how it co
 
 ## Mitigations and Q4
 
-Each threat gets exactly one response: **Mitigate**, **Eliminate**, **Transfer**, or **Accept**. For "Mitigate", give a **layered stack of concrete controls** — typically 2–6 per threat, scaled to stakes; a single-control row on a threat crossing a trust boundary with `C,I,A` impact is a finding. **Order the stack Protect first**, then Detect / Respond / Recover as compensating layers — not four equal partners. Three rules on control quality: map each control to the violated property (STRIDE → property → mitigations table in `references/stride-prompts.md`); **prefer built-in mitigations** (platform IAM, KMS / HSM, managed mTLS, framework CSRF, OS sandboxing, secure boot) over custom code; **name the cryptographic suite, not the class** (TLS 1.3 / mTLS, AES-256-GCM, Ed25519, HKDF, Argon2id; FIPS 140-3 when regulated) — *"use encryption"* is the "Generic mitigations" anti-pattern. A Mitigate row may also carry a NIST SP 800-53 r5 control-family tag. Full guidance — control primitives, crypto defaults, 800-53 linkage: `references/stride-prompts.md` § "Choosing the right primitive".
+Each threat gets exactly one response: **Mitigate**, **Eliminate**, **Transfer**, or **Accept**. For "Mitigate", give a **layered stack of concrete controls** — typically 2–6 per threat, scaled to stakes; a single-control row on a threat crossing a trust boundary with `C,I,A` impact is a finding. **Order the stack Protect first**, then Detect / Respond / Recover as compensating layers — not four equal partners. Map each control to the violated property (STRIDE → property → mitigation). Three control-quality rules — prefer built-ins over custom, name the cryptographic suite not the class, optional NIST SP 800-53 r5 family tag — plus the Protect / Detect / Respond / Recover balance rule: `references/stride-prompts.md` § "Choosing the right primitive" and § "NIST CSF function".
 
-**Avoid silent transference and silent acceptance.** The most-common anti-pattern in real threat models (MITRE Playbook §2.5): closing a threat by handing residual risk to someone else (deployer, operator, customer, HDO) without naming the someone, the threats covered, or the controls they own. *"Install on a secure network"* and *"assumes a hardened environment"* are silent transfers. Every `Transfer` row names the receiving party, the threats transferred (`T#` IDs), and the concrete control the receiver must implement; every `Accept` row records `{rationale, decision_maker, decided_at}`. Defensive assumptions about another party's environment go in the §1 assumptions register as `ASM#` with explicit residual-risk language, not in the mitigation column. See `references/manifesto.md` § "Anti-patterns" → "Silent risk transference / silent risk acceptance".
+**Avoid silent transference and silent acceptance.** The most-common anti-pattern in real threat models (MITRE Playbook §2.5): closing a threat by handing residual risk to someone else (deployer, operator, customer, HDO) without naming the someone, the threats covered, or the controls they own. *"Install on a secure network"* and *"assumes a hardened environment"* are silent transfers. Every `Transfer` row names the receiving party, the threats transferred (`T#` IDs), and the concrete control the receiver must implement; every `Accept` row records `{rationale, decision_maker, decided_at}`. Defensive assumptions about another party's environment go in the §1 assumptions register as `ASM#`, not in the mitigation column. See `references/manifesto.md` § "Anti-patterns".
 
-**§2.2 operational stratum** — when produced, layers ATT&CK technique IDs, kill-chain phase, CVE / CVSS, and detection / handoff notes onto threats already enumerated in §2.1. CAPEC and CWE come from the upstream §2.1 row; don't duplicate them here. STRIDE → CAPEC mapping and the abstraction-level rule of thumb: `references/capec.md`.
+**§2.2 operational stratum** — when produced, layers ATT&CK / kill-chain / CVE / detection notes onto §2.1 threats. CAPEC and CWE come from the §2.1 row; don't duplicate. STRIDE → CAPEC → CWE → ATT&CK → D3FEND → SR-### is the full design-time-to-defense chain when §2.2 is in scope (skip D3FEND for minimum-viable models with no §2.2): `references/capec.md`.
 
-Close the loop on the defensive side with **MITRE D3FEND**: when a threat row carries an ATT&CK technique ID, the corresponding mitigation row carries the matching D3FEND defensive technique ID (`capec.md` § "Closing the loop with MITRE D3FEND on the defensive side"). The full chain becomes STRIDE → CAPEC → CWE → ATT&CK → D3FEND → SR-###. Skip D3FEND for minimum-viable models with no §2.2 — its value comes from the ATT&CK mapping.
+Derive security requirements from mitigations. Each is testable, importable into a tracker, and **names how it's verified** (test ID, integration suite, audit step, manual checklist, runbook drill). An SR with no verification activity is unverified; QE / regulator-facing reviewers will flag it. Format example: `assets/threat-model-template.md` § "Derived security requirements".
 
-**Tag every Mitigate row with its NIST CSF function** — Protect / Detect / Respond / Recover. The STRIDE → property → mitigation table answers *what kind of control*; the CSF function answers *what role it plays in defense in depth*. A §3 where every control is `Protect` with no `Detect` / `Respond` / `Recover` is itself a finding — log the gap as a derived requirement. Two axes, both populated: see `references/stride-prompts.md` § "NIST CSF function — Protect / Detect / Respond / Recover".
+**Q4 — minimum viable.** Three checks (full checklists in `references/validation.md`):
 
-Derive security requirements from mitigations. Each one is testable, stable enough to import into a tracker, and **names how it's verified** — a test ID, an integration suite, an audit step, a manual checklist, or a runbook drill. An SR with no verification activity is an unverified claim; QE / regulator-facing reviewers will flag it:
-
-```
-SR-001: The system SHALL authenticate all service-to-service API calls using mutual TLS with X.509 certificates issued by <CA>.
-   Mitigates: T3, T7
-   Verification: integration test `auth/mTLS_handshake_test.py::test_invalid_cert_rejected`; quarterly SOC drill (runbook RB-04)
-```
-
-**Q4 — minimum viable.** Three checks (full Shostack-style checklists in `references/validation.md`):
-
-1. **Model/reality conformance** — does the diagram match what was actually built or planned?
+1. **Model/reality conformance** — does the diagram match what was built or planned?
 2. **Every threat has a response** — Mitigate / Eliminate / Transfer / Accept, each tracked in the team's bug system.
-3. **Every section that's present is populated** — no empty subsections, no stratum stubs.
+3. **Every present section is populated** — no empty subsections, no stratum stubs.
 
-Plus: open questions / assumptions still to validate, and a **next review trigger** — at least one concrete trigger (architecture change above a threshold, new criticality-level dependency, security incident in the system or sector, time-elapsed no shorter than 12 months, or regulatory update; a bare "annually" alone is weak — template header lists candidates with thresholds). Record in §4 *and* template header so the TM is bound to a re-review event, not a date guess. Q4 is the most-skipped step. Don't skip it.
+Plus: open questions / assumptions still to validate, and a **next review trigger** — at least one concrete trigger (architecture change above a threshold, new criticality-level dependency, security incident in the system or sector, ≥12-month time elapsed, regulatory update; bare "annually" alone is weak — template header lists candidates). Record in §4 *and* template header so the TM is bound to a re-review event. Q4 is the most-skipped step. Don't skip it.
 
 ## Picking supplements
 
@@ -227,11 +217,7 @@ Assets: blank template `assets/threat-model-template.md`; TM-BOM starter `assets
 
 ## Producing the TM-BOM (machine-readable artifact)
 
-The TM-BOM (Threat Model Bill of Materials) is a structured JSON companion to the markdown — the system, threats, controls, and risks in machine-readable form, emitted against the **OWASP Threat Model Library** JSON schema (v1.0.2, MIT-licensed), bundled at `assets/threat-model.schema.json`.
-
-**Emission is opt-in.** The markdown is the always-shipped, canonical artifact for humans. Emit the TM-BOM only when the user asks for tracker import (Polarion, Jira, GitHub Issues, ServiceNow), tooling-pipeline integration, or upstream contribution to the OWASP TML library. Never emit it unprompted, and never emit only the JSON. When you do emit one, validate it against the bundled schema (`check-jsonschema --schemafile assets/threat-model.schema.json <file>.json`) before handing it over.
-
-Full procedure — field-by-field schema mapping, symbolic-name derivation, the Mitigate/Eliminate/Transfer/Accept → `control.status` mapping, the top-level `extensions` pattern, and the pre-ship validation checklist: `references/tm-bom.md`. Starter file: `assets/tm-bom-example.json`; bundled schema for validation: `assets/threat-model.schema.json`.
+The TM-BOM (Threat Model Bill of Materials) is a structured JSON companion to the markdown, emitted against the **OWASP Threat Model Library** schema (v1.0.2, MIT-licensed; bundled at `assets/threat-model.schema.json`). **Emission is opt-in**: emit only when the user asks for tracker import (Polarion, Jira, GitHub Issues, ServiceNow), tooling-pipeline integration, or upstream contribution. Never emit unprompted or instead of the markdown. Validate before handing over: `check-jsonschema --schemafile assets/threat-model.schema.json <file>.json`. Field mapping, symbolic-name derivation, response → `control.status` mapping, validation checklist: `references/tm-bom.md`. Starter: `assets/tm-bom-example.json`.
 
 ## Citations
 
