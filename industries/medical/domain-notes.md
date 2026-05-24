@@ -3,7 +3,7 @@
 > **Last verified**: 2026-05. FDA premarket cybersecurity guidance, IEC 81001-5-1, IEC 62443, IEC 62304, MDR/IVDR, HIPAA, and the H-ISAC sector reference are all subject to revision; re-confirm against the FDA CDRH guidance index, IEC store, and the EU OJEU before relying on a specific edition. The 2023 FDA *Cybersecurity in Medical Devices* final guidance is the most-recently-updated load-bearing reference here. Re-verify on every model that goes near a regulatory submission.
 > **Sources paraphrased**: US FDA guidance (public domain, US government work); IEC 81001-5-1 / 62443 / 62304 (proprietary IEC standards — paraphrase only, do not quote); HIPAA Security Rule (US government work); DICOM Standard (NEMA, freely available); HL7 v2 / FHIR (HL7 International, freely available); H-ISAC (membership-restricted advisories). No substantive direct quotes from any of these in this file.
 
-> **Related**: ← `industries/medical/README.md` • `risk-rating.md` (ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS) • `worked-examples.md` (PACS DFD, data-centric pass, infusion-pump diagrams). Generic core: `SKILL.md` § "Picking supplements" • `references/stpa.md` (safety-critical control loops) • `references/environments.md` § "Multi-device shared-space modeling" (IoMT room composition).
+> **Related**: ← `industries/medical/README.md` • `risk-rating.md` (ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS) • `regulations.md` (per-regulation clause crosswalks to the threat-model artifact) • `worked-examples.md` (PACS DFD, data-centric pass, infusion-pump diagrams). Generic core: `SKILL.md` § "Picking supplements" • `references/stpa.md` (safety-critical control loops) • `references/environments.md` § "Multi-device shared-space modeling" (IoMT room composition).
 
 Load this (and the rest of `industries/medical/`) when the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, or a clinical environment with multiple co-located devices (Internet of Medical Things — IoMT). When present and applicable, the pack frames the model — not opt-in at modeling time. The skill's industry-agnostic defaults stay the same; this folder collects the medical-specific defaults, regulators, and gotchas in one place. (Self-contained at the repo level: deleting `industries/medical/` leaves a working general-purpose threat modeler — the dependency runs one way.)
 
@@ -109,6 +109,8 @@ The between-device surface taxonomy is in `references/environments.md` § "Multi
 Use the risk-prioritized cyber-physical attack-path construction in `references/methodologies.md` § "Risk-prioritized cyber-physical attack paths" alongside per-element STRIDE for these systems. Target-rooted walks from a safety-critical asset (an infusion pump's drug-flow setpoint, a ventilator's oxygen ratio, a defibrillator's shock command) outward through P1/P2/P3 hops surface paths a single-device pass misses.
 
 ## Regulators and threat-intel sources
+
+Per-regulation clause crosswalks to the threat-model artifact (what each standard expects to find in §1 / §2 / §3 / §4) live in `regulations.md` and load with the rest of the pack — medical devices are regulated by default. This section is the strategic-stratum citation index; `regulations.md` is the clause-level companion that drives §1 prose, §3 mitigation labeling, and §4 next-review trigger wording.
 
 Cite at the strategic stratum (§2.3) when applicable:
 

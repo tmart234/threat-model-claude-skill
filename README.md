@@ -179,6 +179,7 @@ threat-modeler/
         ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
         ├── domain-notes.md              # §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
         ├── risk-rating.md               # ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS
+        ├── regulations.md               # Per-regulation clause crosswalks (FDA 524B / 2023, IEC 81001-5-1 / 62304 / 62443-4-1, ISO 14971, AAMI TIR57, HIPAA, MDR / IVDR, MDCG 2019-16)
         └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
 ```
 
