@@ -144,14 +144,17 @@
             "threats": [
                 "t-1"
             ],
-            "likelihood": "possible",
+            "likelihood": "likely",
             "impact": "major",
             "impact_description": "Account takeover affecting one user at a time; cascades to PII exposure for the affected account.",
-            "score": 12,
-            "level": "high"
+            "score": 23,
+            "level": "very_high"
         }
     ],
     "extensions": {
+        "threat-modeler.tmskill/cvss-vector-by-threat": {
+            "t-1": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+        },
         "threat-modeler.tmskill/response-by-control": {
             "sr-001": "Mitigate"
         },

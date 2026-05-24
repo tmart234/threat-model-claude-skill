@@ -115,8 +115,8 @@ The hybrid layout's three strata are scaffolding, not a coverage quota — only 
 
 **Cross-stratum**
 - [ ] Every threat cell is formatted `**Title**: description.` — a ≤6-word noun-phrase title, then a 1–2 sentence concrete description, so a developer / systems engineer / QE reviewer can triage the row at a glance (`SKILL.md` § "Threat enumeration"; `manifesto.md` § "Failure-mode catalog" → "Threat cell that isn't a title-plus-description").
-- [ ] Every threat row carries `CAPEC`, `CWE`, `AV`, `PR`, `AC`, and `Impact` (CIA subset) — no missing values; values come from the enums in `references/risk-rating.md` § "Default scheme".
-- [ ] `AV / PR / AC` reflect the actual reach to the element, not a default `AV:N / PR:N / AC:L` (see `manifesto.md` § "Failure-mode catalog" → "Exposure inflation").
+- [ ] Every threat row carries `CAPEC`, `CWE`, and a full CVSS 3.1 (or 4.0) `Vector` — no missing metrics. Vector metric values come from the enums in `references/risk-rating.md` § "CVSS 3.1 base vector". The `Score` column is populated by `scripts/cvss-calc.py --batch <tm-bom>.json --write`, not hand-derived.
+- [ ] The vector reflects the actual reach to the element — `AV` / `PR` / `AC` are not all `N / N / L` by default (see `manifesto.md` § "Failure-mode catalog" → "Exposure inflation").
 - [ ] Threats are *cross-referenced* across strata that are present, not duplicated.
 - [ ] All threats share one ID space; the §3 prioritized list sorts on the same enums.
 - [ ] No section that's present is empty or stubbed — populated, or omitted entirely.

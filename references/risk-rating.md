@@ -1,15 +1,30 @@
-# Risk rating
+# Risk rating — base CVSS 3.1
 
-> **Last verified**: 2026-05. OWASP Risk Rating Methodology and the CVSS specification update; re-confirm against owasp.org and first.org/cvss before citing factor lists or version numbers in a deliverable.
-> **Sources paraphrased**: OWASP Risk Rating Methodology (CC-BY 4.0); CVSS specification (FIRST.org, public); Stellios, Kotzanikolaou & Grigoriadis (Computers & Security 107, 2021) — CVV / pruning math (paraphrase, see methodologies.md for full citation); FMEA conventions (public); Adam Shostack and OWASP critiques of DREAD (paraphrase).
+> **Last verified**: 2026-05. CVSS 3.1 specification (FIRST.org) and the OWASP Risk Rating Methodology both update; re-confirm against first.org/cvss and owasp.org before citing factor lists or version numbers in a deliverable.
+> **Sources paraphrased**: CVSS specification (FIRST.org, public — full base-metric definitions and the score formula); OWASP Risk Rating Methodology (CC-BY 4.0); Stellios, Kotzanikolaou & Grigoriadis (Computers & Security 107, 2021) — CVV / pruning math (paraphrase, see methodologies.md for full citation); FMEA conventions (public); Adam Shostack and OWASP critiques of DREAD (paraphrase).
 
-> **Related**: ← `SKILL.md` § "Threat enumeration" (the row format these columns populate) • `methodologies.md` (the AV/PR/AC + CIA scheme spans all three strata) • `validation.md` (Q4 cross-stratum check: every row uses the same enums) • `stpa.md` (where physical-harm severity lives — not on the threat row). Regulated-industry extensions (e.g. medical-device ISO 14971 / TIR57 mapping and clinical-context CVSS) live in the relevant `industries/<industry>/` pack.
+> **Related**: ← `SKILL.md` § "Threat enumeration" (the row format these columns populate) • `risk-registry.md` (workflow B — environmental scoring + deployment interview + acceptance decisions, the separate downstream artifact) • `methodologies.md` (cross-stratum scoring) • `validation.md` (Q4 cross-stratum check) • `stpa.md` (where physical-harm severity lives — not on the threat row). Regulated-industry extensions (e.g. medical-device ISO 14971 / TIR57 mapping and clinical-context CVSS) live in the relevant `industries/<industry>/` pack.
 
-This skill rates threats with **CVSS 3.1 intrinsic exposure (`AV / PR / AC`) plus a presence list of impacted security properties (`C / I / A`)** — three CVSS-derived enums that engineers already know, plus a flag set per row. No L/M/H, no compound "Risk" column, no row-level safety bump. Safety severity lives in the STPA section, cross-referenced from the threat row.
+This file is the **base / intrinsic** scoring rubric — what a threat is worth on its own, before any deployment context. Each threat row carries a **full CVSS 3.1 base vector**; the numeric score is computed deterministically by `scripts/cvss-calc.py`, not hand-derived. Environmental scoring (deployment context, implemented controls, residual risk, acceptance) is a **separate downstream pass** — see `risk-registry.md`.
 
-## Default scheme: AV / PR / AC + CIA presence
+## Two outputs, two layers — what lives where
 
-The `Threat` rows in §2.1 (and §2.2 / §2.3 if produced) carry these columns. Pick the values once per row; they're reused downstream — §3 sort, TM-BOM emission, and the CVSS calculator if a numeric score is required.
+| Layer | Belongs in | Contains |
+|---|---|---|
+| **Base / intrinsic** (this file) | Threat model report (markdown) + TM-BOM JSON | CVSS 3.1 base vector per threat; computed base score; TM-BOM `risks[]` enums derived from the score |
+| **Environmental / residual** (`risk-registry.md`) | Risk registry artifact (separate file, markdown + JSON) | CVSS 3.1 environmental vector per threat; environmental score; residual rating; implemented-control inventory; acceptance decision |
+
+**The threat model report and TM-BOM never carry environmental scoring.** They describe the system as-designed; the registry describes one specific deployment. The split exists because the same threat model is scored differently for different deployments (cloud-managed vs. on-prem vs. air-gapped), and re-scoring shouldn't require re-doing the threat model.
+
+## CVSS 3.1 base vector — the eight required metrics
+
+Each §2 threat row carries one vector string of the form:
+
+```
+CVSS:3.1/AV:_/AC:_/PR:_/UI:_/S:_/C:_/I:_/A:_
+```
+
+Pick each metric once per row; the script reads the string and emits the numeric score. The §3 sort uses that score directly — no separate ranking heuristic to apply.
 
 **Attack Vector (`AV`) — how the attacker reaches the element**
 
@@ -22,14 +37,6 @@ The `Threat` rows in §2.1 (and §2.2 / §2.3 if produced) carry these columns. 
 
 Wireless-range distinction: short-range BLE / NFC / Zigbee → `L`, facility-wide Wi-Fi / Bluetooth Classic → `A`.
 
-**Privileges Required (`PR`) — what credentials/role the attacker needs *before* the attack**
-
-| Value | Meaning |
-|---|---|
-| `N` | None — anonymous attacker |
-| `L` | Low — any authenticated user (regular tenant, logged-in user, normal device user) |
-| `H` | High — administrator / service account / privileged role |
-
 **Attack Complexity (`AC`) — conditions beyond the attacker's control**
 
 | Value | Meaning |
@@ -39,104 +46,125 @@ Wireless-range distinction: short-range BLE / NFC / Zigbee → `L`, facility-wid
 
 `AC:H` is the *exception*, not the default. If the attacker can run the attack on demand, it's `AC:L` even when the attack is technically sophisticated. Don't credit obscurity of proprietary protocols, hard-coded keys, or undocumented service commands as `AC:H`.
 
-**Impact — which CIA properties are violated**
+**Privileges Required (`PR`) — what credentials/role the attacker needs *before* the attack**
 
-`Impact` is a comma-separated subset of `C / I / A` (Confidentiality, Integrity, Availability). At least one — a row with no impact isn't a threat. Repudiation threats violate `I` (audit-trail integrity); Spoofing almost always includes `I` (the spoofed identity is now wrong); DoS is `A`.
+| Value | Meaning |
+|---|---|
+| `N` | None — anonymous attacker |
+| `L` | Low — any authenticated user (regular tenant, logged-in user, normal device user) |
+| `H` | High — administrator / service account / privileged role |
 
-**Safety hazards** (physical harm to people, equipment, or the environment) are *not* captured here. They live in the STPA section as `H-#` IDs with their own severity scale (`references/stpa.md`). Cross-reference the hazard ID in the threat row's `Element` column when a threat triggers a hazard, e.g. *"Auth Service (P1) → H-2"*.
+**User Interaction (`UI`) — does a victim have to do something?**
+
+| Value | Meaning |
+|---|---|
+| `N` | None — the attack succeeds without victim action |
+| `R` | Required — a victim must do something (click, open, plug in) that *meaningfully gates* the attack. A habituated click-through prompt that users dismiss reflexively does not gate; score `UI:N` and treat the prompt as a missing control. |
+
+**Scope (`S`) — does the impact cross a security authority?**
+
+| Value | Meaning |
+|---|---|
+| `U` | Unchanged — the vulnerable and impacted components are in the same security authority (same trust zone, same process, same OS isolation domain) |
+| `C` | Changed — exploitation reaches a component governed by a *different* security authority (cross-tenant escape, container-to-host, hypervisor escape, browser sandbox → host) |
+
+**Confidentiality / Integrity / Availability (`C` / `I` / `A`)** — for each property, score the worst-case impact on the *impacted* component:
+
+| Value | Meaning |
+|---|---|
+| `N` | None — no impact on this property |
+| `L` | Low — partial / limited / reversible impact (small data subset, integrity-impacting but recoverable, intermittent service degradation) |
+| `H` | High — total / serious / irrecoverable impact (full dataset disclosed, integrity broken in a way that requires re-keying or data recovery, full service outage) |
+
+A threat with `C:N/I:N/A:N` isn't a threat — at least one CIA metric must be non-`N`. Repudiation threats violate `I` (audit-trail integrity); Spoofing almost always includes `I`; DoS is `A`.
+
+**Safety hazards** (physical harm to people, equipment, or the environment) are *not* captured in the CIA metrics. They live in the STPA section as `H-#` IDs with their own severity scale (`references/stpa.md`). Cross-reference the hazard ID in the threat row's `Element` cell when a threat triggers a hazard, e.g. *"Auth Service (P1) → H-2"*. For regulated safety-critical industries, the composition of the cyber row with the hazard severity into a regulator-facing safety-case view is industry-specific — for medical devices, the ISO 14971 / AAMI TIR57 `severity × P1 × P2` mapping is in `industries/medical/risk-rating.md`.
+
+## Computing the score — `scripts/cvss-calc.py`
+
+Don't compute base scores by hand. `scripts/cvss-calc.py` is a thin wrapper around the [`cvss`](https://pypi.org/project/cvss/) PyPI library (MIT-licensed, Red Hat-maintained); it auto-detects vector version and supports CVSS 3.0, 3.1, and 4.0. Install once: `pip install -r scripts/requirements.txt`. LLM arithmetic on the formula is unreliable and unauditable — call the script.
+
+**Single vector** (during enumeration):
+
+```
+$ python3 scripts/cvss-calc.py "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+9.8 CRITICAL
+```
+
+**Batch over a TM-BOM** (after enumeration is done):
+
+```
+$ python3 scripts/cvss-calc.py --batch path/to/tm-bom.json --write
+```
+
+`--batch` reads CVSS vectors from `extensions["threat-modeler.tmskill/cvss-vector-by-threat"]`, scores each, and (with `--write`) populates the `risks[].likelihood / impact / level / score` fields the OWASP TML schema requires. The mapping from CVSS score to those enums is in § "Translation to TM-BOM `risks[]` enums" below.
+
+For self-verification: `python3 scripts/cvss-calc.py --test` checks the wrapper against 10 published FIRST.org reference vectors plus a CVSS 4.0 smoke test.
+
+CVSS 4.0 vectors are accepted by the same CLI — useful when an industry pack scores in 4.0 (the medical pack's Supplemental metrics — Safety, Automatable, Recovery, Provider Urgency — are 4.0-specific).
 
 ## §3 sort heuristic — which threats triage first
 
-Without a single Risk column, §3 prioritization sorts on the row dimensions in fixed order. Most-exposed → least-exposed first, then by impact breadth:
+Sort §3 mitigation rows by **base score, descending**. Tiebreaks:
 
-1. **`AV`** — `N > A > L > P` (network-reachable > on-segment > host-local > physical contact required)
-2. **`PR`** — `N > L > H` (anonymous > authenticated user > admin)
-3. **`AC`** — `L > H` (can run at will > needs a precondition)
-4. **Impact-set size** — `{C,I,A}` > 2-hits > 1-hit
-5. **STPA hazard linkage** — threats that reference an `H-#` from the STPA section sort above non-safety threats with otherwise identical exposure / impact (the hazard severity tie-breaks).
+1. **STPA hazard linkage** — threats that reference an `H-#` from the STPA section sort above non-safety threats with the same base score.
+2. **Reviewer judgment** — record any further tiebreak rationale in §3 prose so the order is auditable.
 
-Ties beyond rule 5 are reviewer judgment — record the call in §3 prose so the order is auditable. Cost of fix is factored *after* the technical sort (a top-exposure threat with a $50k fix and a mid-exposure threat with a 1-line fix often both get done — see § "A note on prioritization" below).
+Cost of fix is factored *after* the technical sort (a top-base-score threat with a $50k fix and a mid-score threat with a 1-line fix often both get done — see § "A note on prioritization" below).
 
-## Translation to TM-BOM enums
+## Translation to TM-BOM `risks[]` enums
 
-The OWASP Threat Model Library schema (`tm-bom.md`) requires `risks[].likelihood / impact / level` enums and an integer 0–25 `score`. These are derived at TM-BOM emission from the row's `AV / PR / AC / Impact` — no separate per-row judgment.
+The OWASP TML schema (`tm-bom.md`) requires `risks[]` rows with the enums `likelihood`, `impact`, `level`, and the 0–25 integer `score`. These are **derived from the base CVSS score** at TM-BOM emission — no separate hand-judgment. `scripts/cvss-calc.py --batch ... --write` populates them automatically.
 
-**Likelihood — from `AV + PR + AC` points**
+**Mapping from CVSS base score and impact sub-score:**
 
-| Axis | Value → points |
-|---|---|
-| `AV` | `N`=4, `A`=3, `L`=2, `P`=1 |
-| `PR` | `N`=3, `L`=2, `H`=1 |
-| `AC` | `L`=2, `H`=1 |
+| CVSS base | `level` | CVSS impact sub-score | `impact` |
+|---|---|---|---|
+| 0.0 | `very_low` | < 1.0 | `negligible` |
+| 0.1–3.9 | `low` | 1.0–2.5 | `minor` |
+| 4.0–6.9 | `medium` | 2.5–4.0 | `moderate` |
+| 7.0–8.4 | `high` | 4.0–5.5 | `major` |
+| 8.5–9.4 | `very_high` | ≥ 5.5 | `severe` |
+| 9.5–10.0 | `critical` | | |
 
-| Sum | Schema `likelihood` |
-|---|---|
-| 9 | `certain` (`AV:N + PR:N + AC:L` — anonymous, network-reachable, repeatable) |
-| 7–8 | `likely` |
-| 5–6 | `possible` |
-| 4 | `unlikely` |
-| 3 | `rare` (`AV:P + PR:H + AC:H` — physical, admin, conditional) |
+`likelihood` follows `level` (avoiding a second-axis derivation that has to be reconciled): `very_low` → `rare`, `low` → `unlikely`, `medium` → `possible`, `high` / `very_high` → `likely`, `critical` → `certain`. `score` (0–25) is `round(base_score × 2.5)`.
 
-**Impact — from CIA-hit count + system criticality**
+The exact thresholds are in `scripts/cvss-calc.py` § `tm_bom_enums`. Adjust both the table and the script together; the script is the source of truth at emission time.
 
-| CIA-hit count | Default schema `impact` | Promote to `major` / `severe` when … |
-|---|---|---|
-| 1 | `minor` | data class is `phi` / `pci` / `cred` / `gov`; `scope.tier` = `mission_critical`; STPA hazard cross-ref present |
-| 2 | `moderate` | as above |
-| 3 (`C, I, A` full set) | `major` | STPA hazard severity is `Catastrophic`, or `scope.business_criticality` = `maximal` → `severe` |
+### Worked example
 
-`negligible` is reserved for findings with no business / regulatory / safety consequence (rare).
+A flow-centric threat: anonymous network-reachable session-token replay against the auth service.
 
-**Level — combined band**
+- Vector: `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N`
+- Script: `python3 scripts/cvss-calc.py "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"` → `9.1 CRITICAL`
+- TM-BOM enums (from `--batch ... --write`): `level: very_high` (9.1 falls in 8.5–9.4), `score: 23` (round(9.1 × 2.5)), `impact: major` (impact sub-score ≈ 5.18, under the 5.5 cutoff for `severe`), `likelihood: likely`
 
-| `likelihood` × `impact` | Schema `level` |
-|---|---|
-| `rare` / `unlikely` × `negligible` / `minor` | `very_low` |
-| `unlikely` × `moderate`; `possible` × `minor` | `low` |
-| `possible` × `moderate`; `likely` × `minor` | `medium` |
-| `possible` × `major`; `likely` × `moderate` | `high` |
-| `likely` × `major`; `certain` × `moderate` / `major` | `very_high` |
-| `likely` / `certain` × `severe` | `critical` |
-
-**Score — integer 0–25**
-
-`score = likelihood_index × impact_index` where each index is 1..5 in enum order (`rare=1 … certain=5`; `negligible=1 … severe=5`). Recompute at emission; validate consistency with `level` (e.g. `score ≥ 16` should typically have `level: high` or higher).
-
-### Worked translation
-
-A flow-centric threat with `AV:N / PR:N / AC:L / Impact: C, I` on a system where `scope.tier = business_critical`:
-
-- `likelihood` sum = 4 + 3 + 2 = 9 → `certain`
-- `impact` from 2 CIA hits, no tier promotion → `moderate`
-- `level` = `certain × moderate` → `very_high`
-- `score` = 5 × 3 = 15
+Re-run the script — copy-paste the JSON output instead of doing arithmetic.
 
 ```json
 {
   "symbolic_name": "t-1",
-  "likelihood": "certain",
-  "impact": "moderate",
-  "score": 15,
+  "likelihood": "likely",
+  "impact": "major",
+  "score": 23,
   "level": "very_high"
 }
 ```
 
-A control-loop threat with `AV:A / PR:N / AC:L / Impact: I, A` cross-referenced to STPA `H-2` (Catastrophic):
+A second example, a control-loop threat cross-referenced to STPA `H-2` (Catastrophic):
 
-- `likelihood` sum = 3 + 3 + 2 = 8 → `likely`
-- `impact` from 2 CIA hits + STPA Catastrophic hazard → `severe`
-- `level` = `likely × severe` → `critical`
-- `score` = 4 × 5 = 20
+- Vector: `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:H`
+- Don't guess — run the script. The hazard cross-reference (`H-2`) modifies *sorting* in §3 (rule 1 above), not the base score itself. Patient-harm framing lands in workflow B's environmental pass or in the medical-pack ISO 14971 / TIR57 view, not in the row's intrinsic vector.
 
 ## Safety severity — STPA, not the threat row
 
-Physical-harm severity isn't encoded on the threat row. The STPA section (`references/stpa.md`) carries the system's losses → hazards → constraints chain with severity at the hazard level. When a threat triggers a hazard, the threat row references the `H-#` in its `Element` column; the safety case is read by composing the threat's exposure (`AV / PR / AC`) with the hazard's severity, not by adding a Severity column to every row.
+Physical-harm severity isn't encoded on the threat row. The STPA section (`references/stpa.md`) carries the system's losses → hazards → constraints chain with severity at the hazard level. When a threat triggers a hazard, the threat row references the `H-#` in its `Element` column; the safety case is read by composing the threat's exposure (the base vector) with the hazard's severity, not by adding a severity column to every row.
 
 This separation is exactly what running STPA *and* STRIDE buys you: STPA produces hazards independent of attacker intent (a sensor failure causes the same hazard a tampering attack does), and the cyber row records only the cyber half. For regulated safety-critical industries, the composition of the cyber row with the hazard severity into a regulator-facing safety-case view is industry-specific — for medical devices, the ISO 14971 / AAMI TIR57 `severity × P1 × P2` mapping is in `industries/medical/risk-rating.md`.
 
 ## When to use OWASP Risk Rating Methodology instead
 
-If the user wants a more structured numeric model — typically for regulatory submissions, FMEA-style analysis, or alignment with an existing risk register — use OWASP Risk Rating Methodology (OWASP-RR).
+If the user wants a more structured numeric model — typically for regulatory submissions, FMEA-style analysis, or alignment with an existing risk register that isn't CVSS-shaped — use OWASP Risk Rating Methodology (OWASP-RR).
 
 OWASP-RR scores threat agent factors (skill, motive, opportunity, size), vulnerability factors (ease of discovery, ease of exploit, awareness, intrusion detection), technical impact factors (loss of confidentiality, integrity, availability, accountability), and business impact factors (financial damage, reputation, non-compliance, privacy violation). Each on a 0–9 scale. Average to get likelihood and impact, combine for risk.
 
@@ -146,7 +174,7 @@ For regulated submissions, FMEA-style scoring (severity × occurrence × detecti
 
 ## CVSS-based attack-path risk (cyber-physical IoT)
 
-Use this **only** when the threat being rated is a composed *path* across several devices in one physical space (multi-device IoMT room, plant-floor cabinet, robotics cell, smart building zone) and the composition is what makes it dangerous — no single hop scores high under per-element rating, so the row-level `AV / PR / AC + CIA` under-rates the chain. This is a path-scoring supplement, not a third numeric option for ordinary single-element threats; for those, stick with the row-level scheme (or OWASP-RR if the team needs the extended factor list).
+Use this **only** when the threat being rated is a composed *path* across several devices in one physical space (multi-device IoMT room, plant-floor cabinet, robotics cell, smart building zone) and the composition is what makes it dangerous — no single hop scores high under per-element rating, so the row-level base score under-rates the chain. This is a path-scoring supplement, not a third numeric option for ordinary single-element threats; for those, stick with the row-level base vector (or OWASP-RR if the team needs the extended factor list).
 
 Each hop carries a CVSS base score on the standard 0.0–10.0 scale (or a CVV — Cyber-physical Vulnerability Vector — extending CVSS with physical-interaction parameters per Stellios et al. 2021). The path's per-hop scores are normalized to the unit interval (`s_i = CVSS_i / 10`) and the **path score is the product of per-hop normalized scores**: `S_path = ∏ (CVSS_i / 10)`. Lower products mean less feasible composed paths.
 
@@ -168,7 +196,7 @@ The per-element OWASP-RR table still lists the individual flaws; the path-risk t
 
 ## Why DREAD is discouraged
 
-DREAD (Damage, Reproducibility, Exploitability, Affected users, Discoverability) was a common scoring model. Both OWASP and Shostack note that DREAD scores tend to be wildly inconsistent between raters — the per-factor definitions are too subjective, and averaging subjective numbers doesn't make them objective. The CVSS-derived `AV / PR / AC` enums in the default scheme above are at least anchored to observable design properties of the system.
+DREAD (Damage, Reproducibility, Exploitability, Affected users, Discoverability) was a common scoring model. Both OWASP and Shostack note that DREAD scores tend to be wildly inconsistent between raters — the per-factor definitions are too subjective, and averaging subjective numbers doesn't make them objective. The CVSS 3.1 base vector above is at least anchored to observable design properties of the system and computed by a published formula.
 
 If a stakeholder insists on DREAD, deliver it but flag the limitation in the model.
 

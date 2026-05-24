@@ -3,17 +3,20 @@
 > **Last verified**: 2026-05. ISO 14971 (current edition 14971:2019), AAMI TIR57 (current edition 2023), the CVSS specification, and the MITRE CVSS Rubric for Medical Devices all update; re-confirm against the ISO store, the AAMI catalog, first.org/cvss, and github.com/mitre/md-cvss-rubric-tools before citing factor lists or version numbers in a regulatory deliverable.
 > **Sources paraphrased**: ISO 14971:2019 — *Medical devices — Application of risk management to medical devices* (proprietary ISO standard, paraphrase only — severity / probability decomposition referenced, no direct quote); AAMI TIR57:2023 — *Principles for medical device security — Risk management* (proprietary AAMI technical information report, paraphrase only — `P1 × P2` cyber-to-safety bridge referenced, no direct quote); US FDA *Cybersecurity in Medical Devices: Quality System Considerations and Content of Premarket Submissions* (2023, US government work — joint cyber/safety risk-model expectation cited); MITRE CVSS Rubric for Medical Devices — methods only, applied to current-version CVSS (MITRE, public; github.com/mitre/md-cvss-rubric-tools); CVSS specification (FIRST.org, public).
 
-> **Related**: ← `industries/medical/README.md` • `domain-notes.md` (Four Questions ↔ TIR57 workflow, regulators) • `regulations.md` (per-regulation clause crosswalks — what each standard expects from the threat-model artifact) • `worked-examples.md`. Generic risk rating: `references/risk-rating.md` (the `AV / PR / AC + CIA` scheme, §3 sort heuristic, TM-BOM enum translation, OWASP-RR, cyber-physical attack-path scoring) • `references/stpa.md` (where physical-harm severity lives — STPA hazards `H-#`).
+> **Related**: ← `industries/medical/README.md` • `domain-notes.md` (Four Questions ↔ TIR57 workflow, regulators) • `regulations.md` (per-regulation clause crosswalks — what each standard expects from the threat-model artifact) • `worked-examples.md`. Generic core: `references/risk-rating.md` (workflow A — base CVSS vector construction, sort heuristic, TM-BOM `risks[]` derivation, cyber-physical attack-path scoring) • `references/risk-registry.md` (workflow B — environmental scoring + residual decisions, where the TIR57 `severity × P1 × P2` composition lives) • `references/stpa.md` (where physical-harm severity lives — STPA hazards `H-#`).
 
-This file is the medical-device extension to the generic risk-rating scheme. The skill rates threats with **CVSS 3.1 intrinsic exposure (`AV / PR / AC`) plus a CIA presence list** per row (`references/risk-rating.md` § "Default scheme"). For medical-device submissions, regulators expect that scheme to *compose with* the device's patient-safety risk file. This file is that composition.
+This file is the medical-device extension to the generic risk-rating scheme. Two layers:
+
+1. **Clinical-context CVSS rubric** (§ "Clinical-context CVSS scoring" below) — extends workflow A's CVSS 3.1 base vector construction (`references/risk-rating.md`) with medical-specific per-metric guidance (range distinctions for AV, one-role-fits-all PR, therapy-delivery CIA categorization). Applies to **every** row in §2 of a medical-device threat model. The full vector still gets fed to `scripts/cvss-calc.py` for the numeric score; the rubric only changes how the vector is *constructed*.
+2. **ISO 14971 / TIR57 `severity × P1 × P2` composition** (§ "ISO 14971 / AAMI TIR57 mapping" below) — a regulator-facing view that composes a threat's exposure with the cross-referenced STPA hazard's severity. This composition lives in **workflow B** — the risk registry, not the threat model report — because it depends on deployment-time barriers (P2 = whether the safety case still holds in this clinical setting) that aren't known at design time.
 
 ## ISO 14971 / AAMI TIR57 mapping for medical-device submissions
 
-This section is the **numeric mapping** — how the §2.1 row + STPA hazard combine into `severity × P1 × P2`. The **clause-level crosswalk** of ISO 14971, AAMI TIR57, FDA 2023, IEC 81001-5-1, IEC 62304, HIPAA, and MDR / IVDR to the threat-model artifact lives in `regulations.md` § "Joint submission — one threat model, multiple regulators".
+This section is the **numeric mapping** — how the §2 row + STPA hazard combine into `severity × P1 × P2`. The composition lives in **workflow B's risk registry** (`references/risk-registry.md`), not in the §2 / §3 of the threat model report. `P2` depends on deployment-time barriers (which alarms are present, which interlocks are wired, which clinician-confirmation steps are in the workflow) that the threat model abstraction doesn't fix — this is exactly the kind of "applied risk" workflow B captures. The **clause-level crosswalk** of ISO 14971, AAMI TIR57, FDA 2023, IEC 81001-5-1, IEC 62304, HIPAA, and MDR / IVDR to the threat-model artifact lives in `regulations.md` § "Joint submission — one threat model, multiple regulators".
 
 For FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, and MDR / IVDR submissions, regulators expect cybersecurity risk to be expressed in the same language as patient-safety risk — specifically the **ISO 14971** risk-management framework (severity-of-harm × probability-of-occurrence-of-harm), with **AAMI TIR57** as the bridge that maps cyber threats into the ISO 14971 model. The 2023 FDA *Cybersecurity in Medical Devices* final guidance is explicit that the joint cyber/safety risk model is what reviewers will look for.
 
-Under the `AV / PR / AC` + STPA scheme, the mapping reads off the row + hazard pair — no row-level safety bump needed.
+Under the base CVSS vector + STPA scheme, the mapping reads off the row + hazard pair — no row-level safety bump needed.
 
 **Severity of harm** (ISO 14971 `S1..S5`) — comes from the STPA hazard the threat references (`H-#`). STPA hazards already carry severity in the STPA section; reuse the value, don't re-derive. Typical mapping (full guidance: `references/stpa.md`):
 
@@ -27,8 +30,8 @@ Under the `AV / PR / AC` + STPA scheme, the mapping reads off the row + hazard p
 
 **Probability of occurrence of harm** decomposes per TIR57 into two stages — `P1 × P2`:
 
-- **P1** — probability that the cybersecurity threat materializes (a hazardous *situation* arises). Read directly from the §2.1 row's `AV / PR / AC` translated to `likelihood` per the generic translation table (`references/risk-rating.md` § "Translation to TM-BOM enums") — `certain` → high P1; `rare` → low P1. A network-reachable, weakly-authenticated, easily-automated attack (`AV:N + PR:N + AC:L` → sum 9 → `certain`) scores P1 high; a physical-access-only attack on a tamper-resistant device (`AV:P + PR:H + AC:H` → sum 3 → `rare`) scores P1 low.
-- **P2** — probability that, given the hazardous situation, harm to the patient *actually occurs*. Read from the STPA hazard's documented control-loop barriers (interlocks, alarms, clinician oversight, mechanical limits). A dosing-setpoint tamper (`H-2`) with a hard mechanical flow limit and an annunciated dose-rate alarm scores P2 low even when P1 is high.
+- **P1** — probability that the cybersecurity threat materializes (a hazardous *situation* arises). Read from the §2 row's base CVSS score, translated to `likelihood` per the generic mapping (`references/risk-rating.md` § "Translation to TM-BOM `risks[]` enums") — `certain` → high P1; `rare` → low P1. A network-reachable, weakly-authenticated, easily-automated attack (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` → 9.8 CRITICAL → `certain`) scores P1 high; a physical-access-only attack on a tamper-resistant device (`CVSS:3.1/AV:P/AC:H/PR:H/UI:R/...` → very low score) scores P1 low.
+- **P2** — probability that, given the hazardous situation, harm to the patient *actually occurs*. Read from the STPA hazard's documented control-loop barriers (interlocks, alarms, clinician oversight, mechanical limits) **as deployed in the clinical setting being evaluated**. A dosing-setpoint tamper (`H-2`) with a hard mechanical flow limit and an annunciated dose-rate alarm scores P2 low even when P1 is high. P2 lives in workflow B's `ENV#` register — which barriers are present depends on the hospital, the clinical workflow, and the device-configuration profile in use.
 
 Total probability of harm `P = P1 × P2`. The TIR57 framing makes the safety case's mitigations visible as P2-reducers — what a reviewer looks for when they ask "if the attacker wins the cyber argument, does the safety case still hold?"
 
@@ -40,26 +43,28 @@ Total probability of harm `P = P1 × P2`. The TIR57 framing makes the safety cas
 
 ISO 14971 risk = `severity × probability`; an "unacceptable risk" classification typically falls out of the upper-right region (high severity × frequent / probable probability). The exact band thresholds are an organization-level / submission-level decision — record the team's band rules in §1 prose.
 
-**Worked example — Tampering threat on a dosing setpoint.** A Tampering threat on an infusion pump's dosing-setpoint flow over the management VLAN. §2.1 row: `AV:A / PR:N / AC:L / Impact: I, A` cross-referenced to STPA `H-2` (Catastrophic — overdose).
+**Worked example — Tampering threat on a dosing setpoint.** A Tampering threat on an infusion pump's dosing-setpoint flow over the management VLAN. §2 row: `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H` cross-referenced to STPA `H-2` (Catastrophic — overdose).
 
 - **Severity** (from STPA `H-2`): S5 — Catastrophic.
-- **P1**: row `likelihood` = `likely` (sum 3 + 3 + 2 = 8) → high P1.
-- **P2**: depends on STPA control-loop barriers. With a hard mechanical flow limit independent of the software setpoint *and* a reliably-annunciated dose-rate alarm, P2 is *low* — the safety case absorbs the cyber compromise. With neither barrier (software-only enforcement), P2 is *high* — the cyber compromise reaches the patient.
+- **P1**: row base score (script-computed from the vector) → `likelihood: likely` → high P1.
+- **P2**: depends on STPA control-loop barriers **in this deployment's clinical setting** (captured in workflow B's `ENV#` register). With a hard mechanical flow limit independent of the software setpoint *and* a reliably-annunciated dose-rate alarm, P2 is *low* — the safety case absorbs the cyber compromise. With neither barrier (software-only enforcement), P2 is *high* — the cyber compromise reaches the patient.
 - **Combined**: with barriers, `S5 × low-P` lands in `Probable / Occasional × S5` — *still requires mitigation* under most submission frameworks, but residual is bounded. Without barriers, `S5 × high-P` is unacceptable on its face.
 
-The point: the cyber row alone (`AV:A / PR:N / AC:L / Impact: I, A`) doesn't tell the regulator whether the device is acceptable — the ISO 14971 view does. **For medical-device submissions, every threat that references an STPA `H-#` carries both readings**: the §2.1 row for the engineering-team triage view, and `severity × P1 × P2` for the regulator-facing safety-case view. Worked alongside the §3 risk register, this is the single artifact FDA reviewers thumb through to confirm cybersecurity has been integrated with the ISO 14971 risk file rather than bolted on.
+The point: the cyber row alone doesn't tell the regulator whether the device is acceptable — the ISO 14971 view does. **For medical-device submissions, every threat that references an STPA `H-#` gets two readings**: the §2 row's base CVSS score for the engineering-team triage view (in the threat model report and TM-BOM), and `severity × P1 × P2` for the regulator-facing safety-case view (in the risk registry per workflow B). Together these are what FDA reviewers thumb through to confirm cybersecurity has been integrated with the ISO 14971 risk file rather than bolted on.
 
-**Table shape for §3.** Emit one row per `H-#`-linked threat alongside the §3 risk register:
+**Table shape for the risk registry.** Add a `tir57` column to workflow B's registry rows (an extension specific to the medical pack) when the threat references an STPA `H-#`:
 
 | Threat | Hazard (STPA `H-#`) | Severity | P1 | P2 | Barriers reducing P2 | Combined band |
 |---|---|---|---|---|---|---|
-| T7 | H-2 [L-1] — dosing setpoint exceeds prescribed rate | S5 | High | Low | Mechanical flow limit + annunciated dose-rate alarm | Probable/Occasional × S5 — bounded; mitigation still required |
+| t-7 | H-2 [L-1] — dosing setpoint exceeds prescribed rate | S5 | High | Low | Mechanical flow limit + annunciated dose-rate alarm (per ENV4, ENV5) | Probable/Occasional × S5 — bounded; mitigation still required |
+
+The standard registry shape (`assets/risk-registry-template.md`) carries the base + environmental CVSS columns; the medical pack appends this TIR57 view as additional columns or a sibling table.
 
 **Cross-references**: `domain-notes.md` § "Regulators and threat-intel sources" lists the underlying standards. `references/stpa.md` is the right home when the *control loop itself* is the analysis target — STPA generates losses → hazards → constraints in a form that maps directly into ISO 14971 hazardous situations. The combination of STPA hazards + TIR57 cyber-to-safety mapping is what the joint IEC 62304 / IEC 81001-5-1 artifact actually contains.
 
 ## FMEA-style scoring
 
-For medical-device submissions specifically, FMEA-style scoring (severity × occurrence × detection) is often expected by quality / regulatory teams. If that's the constraint, mirror the FMEA scale rather than inventing a parallel scoring scheme. OWASP Risk Rating Methodology (`references/risk-rating.md` § "When to use OWASP Risk Rating Methodology instead") is the alternative when a more structured numeric model is wanted but FMEA isn't mandated.
+For medical-device submissions specifically, FMEA-style scoring (severity × occurrence × detection) is often expected by quality / regulatory teams. If that's the constraint, mirror the FMEA scale rather than inventing a parallel scoring scheme — typically delivered as an additional view in the risk registry (workflow B), not as a replacement for the CVSS base vector in §2 of the threat model. OWASP Risk Rating Methodology (`references/risk-rating.md` § "When to use OWASP Risk Rating Methodology instead") is the alternative when a more structured numeric model is wanted but FMEA isn't mandated.
 
 ## Clinical-context CVSS scoring (rubric methods, current CVSS)
 
@@ -103,6 +108,6 @@ The rubric scores *cybersecurity* severity. The patient-safety side belongs in t
 
 For every threat that references an STPA `H-#`: score CVSS with the rubric's methods, carry `severity × P1 × P2` alongside, link to the STPA UCA / scenario where the control loop is in scope. Any *High* on the rubric's therapy-delivery, diagnosis, or PHI I/A questions is the cue to run TIR57 / STPA — not to stop at the CVSS number.
 
-**When *not* to use the rubric's methods**: non-medical-device systems (clinical questions misfire on a generic web app — the row's `AV / PR / AC / Impact` is enough, optionally extended via OWASP-RR); minimum-viable threat models for medical-adjacent systems that aren't themselves regulated.
+**When *not* to use the rubric's methods**: non-medical-device systems (clinical questions misfire on a generic web app — the row's plain CVSS base vector is enough, optionally extended via OWASP-RR); minimum-viable threat models for medical-adjacent systems that aren't themselves regulated.
 
 Rubric document (methods reference, v3.0-pinned, public): `github.com/mitre/md-cvss-rubric-tools`. CVSS calculators: NVD or FIRST.org at the version the team scores in.

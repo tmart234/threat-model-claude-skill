@@ -53,7 +53,7 @@ For a medical device or PACS the default hybrid pulls in:
   - **Asset-centric** on signing / device keys, software-update trust roots, encrypted-channel keys.
   - **Attack tree** on the safety-critical path (one tree per top hazard) where one exists.
 - **Operational stratum**: ATT&CK technique IDs on top threats; the STRIDE → CAPEC → CWE → mitigation chain when §2.2 is produced — for clinical protocols (DICOM, HL7, FHIR) cite Standard-level CAPEC patterns, since no protocol-specific Detailed patterns exist (`references/capec.md` § "Honest about CAPEC coverage"). CISA medical-device advisories where applicable.
-- **Strategic stratum**: H-ISAC threat intel, FDA premarket cybersecurity, IEC 62443, IEC 81001-5-1, IEC 62304, HIPAA, the ISO 14971 / AAMI TIR57 mapping from `risk-rating.md` (severity from STPA `H-#` + `P1 × P2` from the row's `AV / PR / AC`).
+- **Strategic stratum**: H-ISAC threat intel, FDA premarket cybersecurity, IEC 62443, IEC 81001-5-1, IEC 62304, HIPAA, the ISO 14971 / AAMI TIR57 mapping from `risk-rating.md` (severity from STPA `H-#`; `P1` from the row's base CVSS score; `P2` from deployment-time control-loop barriers captured in workflow B's `ENV#` register — `references/risk-registry.md`).
 
 ### Decision-matrix row (medical)
 
@@ -122,7 +122,7 @@ Cite at the strategic stratum (§2.3) when applicable:
 - **GDPR** (EU PHI / patient data outside the US).
 - **MDR / IVDR** (EU medical devices).
 - **ISO 14971:2019** — application of risk management to medical devices (the safety-risk language regulators expect cybersecurity risk to be expressed in).
-- **AAMI TIR57:2023** — principles for medical-device security risk management; the `P1 × P2` bridge from cybersecurity threat to ISO 14971 hazardous-situation-leading-to-harm. Use the mapping in `risk-rating.md` § "ISO 14971 / AAMI TIR57 mapping for medical-device submissions" to translate the §2.1 row's `AV / PR / AC / Impact` plus the cross-referenced STPA hazard severity into the regulator-facing safety-case view. The Four Question ↔ TIR57 joint-workflow mapping (§ "Four Questions ↔ TIR57 / ISO 14971 joint risk-management workflow" above) is the spine of any medical-device threat model — surface it in §1 prose so a reviewer can see the joint structure on the first page.
+- **AAMI TIR57:2023** — principles for medical-device security risk management; the `P1 × P2` bridge from cybersecurity threat to ISO 14971 hazardous-situation-leading-to-harm. Use the mapping in `risk-rating.md` § "ISO 14971 / AAMI TIR57 mapping for medical-device submissions" to translate each §2 row's base CVSS score plus the cross-referenced STPA hazard severity plus deployment-time control-loop barriers into the regulator-facing safety-case view (lives in workflow B's risk registry — `references/risk-registry.md`). The Four Question ↔ TIR57 joint-workflow mapping (§ "Four Questions ↔ TIR57 / ISO 14971 joint risk-management workflow" above) is the spine of any medical-device threat model — surface it in §1 prose so a reviewer can see the joint structure on the first page.
 - **H-ISAC** — Health-ISAC threat intel; advisories are a useful named-adversary source for sector strategic context.
 - **CISA medical-device advisories** — federal advisories for ICS-CERT-style disclosures of medical-device CVEs.
 

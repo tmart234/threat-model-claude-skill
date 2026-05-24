@@ -1,0 +1,67 @@
+{
+  "$schema": "https://github.com/tmart234/threat-model-claude-skill/blob/main/assets/risk-registry.schema.json",
+  "registry_version": "1.0.0",
+  "tm_bom_reference": {
+    "file": "tm-bom-example.json",
+    "model_version": "1.0.0",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "report": "demo-threat-model.md"
+  },
+  "deployment_context": "Demo web app deployed to AWS us-east-1 (prod tenant). Public-internet exposure mediated by CloudFront + ALB; no WAF. Data class: usernames + session metadata, no PHI / PCI on this surface. Single-tenant.",
+  "acceptability_bar": {
+    "engineering": "residual >= 7.0 (HIGH) requires Mitigate or named Accept; CRITICAL requires C-level sign-off.",
+    "corporate_or_governance": "Quarterly review of every Accept row by the Engineering Director."
+  },
+  "scored_at": "2026-05-15",
+  "env_register": [
+    {
+      "id": "ENV1",
+      "statement": "Deployment is AWS us-east-1 prod tenant; public-internet exposure via CloudFront + ALB; no WAF.",
+      "evidence": "Terraform module prod/network/main.tf @ commit a3c312e"
+    },
+    {
+      "id": "ENV2",
+      "statement": "Corporate SSO (Okta) is required for the operator console at /admin but NOT for the public registration / login surface that t-1 targets.",
+      "evidence": "Okta tenant config; ALB listener rules"
+    },
+    {
+      "id": "ENV3",
+      "statement": "Data class on the registration / login surface is usernames only; no PHI or PCI is returned in error responses.",
+      "evidence": "API response schema; postman test suite registration-flow.json"
+    }
+  ],
+  "implemented_controls": [
+    {
+      "control_id": "sr-001",
+      "title": "Bind session token to client certificate",
+      "implemented": "planned",
+      "maturity": "untested",
+      "evidence": "",
+      "gaps": "Client-cert issuance via internal CA not yet wired up; ETA Q3."
+    },
+    {
+      "control_id": "sr-002",
+      "title": "Per-IP rate-limit on auth endpoints",
+      "implemented": "yes",
+      "maturity": "verified",
+      "evidence": "k6 load test in CI (PR #312); CloudWatch dashboard auth-throttle prod.",
+      "gaps": ""
+    }
+  ],
+  "rows": [
+    {
+      "threat_id": "t-1",
+      "base_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+      "environmental_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N/MAC:H/MC:L/CR:L",
+      "implemented_controls": ["sr-002"],
+      "residual_rationale": "SR-002 verified rate-limit lifts AC to H (precondition not attacker-controlled); MC:L per ENV3 (only usernames exposed on this surface); CR:L per ENV3 (deployment data class non-sensitive).",
+      "response": "Accept",
+      "decision": {
+        "rationale": "Residual MEDIUM with verified throttling and no PHI exposure on this surface.",
+        "decision_maker": "A. Smith, Engineering Director",
+        "decided_at": "2026-05-15"
+      },
+      "next_review_trigger": "SR-001 deployment, or any change that places PHI on this surface, or a CVE in CloudFront's TLS termination."
+    }
+  ]
+}
