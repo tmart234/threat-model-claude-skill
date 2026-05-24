@@ -17,6 +17,7 @@ Triggers (any): the system is a medical device, a PACS / RIS / VNA, a DICOM- or 
 |---|---|
 | `domain-notes.md` | Medical-device §1 context (fields the pack adds to §1 output); the Four Questions ↔ TIR57 / ISO 14971 joint-workflow mapping; default layer mix and the medical decision-matrix row; patient-as-asset framing; STPA supplement guidance; attack-trees-in-medical-work caution; clinical workflow misuse; IoMT multi-device modeling; regulators and threat-intel sources. **Start here.** |
 | `risk-rating.md` | The ISO 14971 / AAMI TIR57 `severity × P1 × P2` mapping for regulatory submissions; FMEA-style scoring note; clinical-context CVSS scoring (MITRE rubric methods). |
+| `regulations.md` | Per-regulation clause crosswalks to the threat-model artifact (FDA § 524B, FDA premarket cyber 2023, IEC 81001-5-1, IEC 62443-4-1, IEC 62304, ISO 14971, AAMI TIR57, HIPAA Security Rule, MDR / IVDR, MDCG 2019-16); the joint-submission table. Load when a regulatory deliverable is in the pipeline. |
 | `worked-examples.md` | End-to-end medical worked examples: the small clinical PACS DFD; per-element STRIDE threats; the data-centric pass on a DICOM study; the medication-administration sequence diagram; the smart infusion-pump state machine. |
 
 ## How this folder is a template for other industries
