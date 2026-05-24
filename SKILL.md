@@ -61,7 +61,7 @@ The §1 fields in `assets/threat-model-template.md` are the structured form of t
 
 **Round 1.5 — Technology, environment, and ownership (Q1, before the DFD).** This round turns a generic DFD into one that reflects this system in its environment; skipping it is how trust boundaries get missed. Fill the template's "Technology stack and environment" section — four things, none optional:
 
-- **Protocols and runtimes.** Cite the actual protocol per flow ("HTTPS + mTLS", "MQTT over TLS", "BLE GATT") — generic labels like "data" hide threats. Note each process's runtime/host, identity provider, and secrets store.
+- **Protocols and runtimes.** Cite protocol + operation per flow (`POST /v1/orders`, `FC03 Read Holding`, `C-STORE`) — generic labels hide threats; convention in `references/dfd-mermaid.md` § "Conventions". Note each process's runtime/host, IdP, and secrets store. Before threats, for each named tech: name a known attack class / CVE family, look it up, or record `ASM-research: <component>` — generic STRIDE against unfamiliar protocols without that flag reads as competence and isn't.
 - **Environment type per zone** — cloud / on-prem enterprise / embedded-IoT / OT-ICS / mobile / hybrid. Boundary patterns differ sharply by type.
 - **Ownership per zone** — who can change configuration, run the patch cycle, control IAM (vendor, customer, end-user, cloud provider, mobile-OS vendor, SaaS). Ownership ≠ data custody ≠ legal accountability. Mark it in each DFD subgraph label; if an owner isn't named, record an assumption and proceed.
 - **Physical and operational context** — where the host lives, tamper protections (secure boot, SE / TEE), exposed debug / USB / removable-media ports, network exposure (air-gapped / segmented / DMZ / internet-facing).

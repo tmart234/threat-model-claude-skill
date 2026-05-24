@@ -4,7 +4,7 @@ This directory contains opt-in subagents that complement the portable `threat-mo
 
 Currently shipped:
 
-- **`threat-model-critic.md`** — an independent pre-ship reviewer that scans a draft against `references/manifesto.md` § "Failure-mode catalog" and `references/validation.md` Q4 checks, then returns a punch list of findings. Read-only by construction (no Edit / Write / Bash) so it cannot quietly rewrite the draft. The point is to get a second pair of eyes that *didn't* write the draft — author-reviews-author is the weakest possible review.
+- **`threat-model-critic.md`** — an independent pre-ship reviewer that scans a draft from both a **quality lens** (`references/manifesto.md` § "Failure-mode catalog" + `references/validation.md` Q4 checks) and a **systems lens** (DFD trust-boundary nesting vs env-type, flow labels vs the protocol+operation convention in `references/dfd-mermaid.md`, and a generic-threat / boilerplate detector that flags drafts where the technology stack wasn't actually researched). Returns a punch list grouped Blocking / Should-fix / Nits. Read-only by construction (no Edit / Write / Bash) so it cannot quietly rewrite the draft. The point is to get a second pair of eyes that *didn't* write the draft — author-reviews-author is the weakest possible review.
 
 ## Install
 
