@@ -110,7 +110,7 @@ Use the risk-prioritized cyber-physical attack-path construction in `references/
 
 ## Regulators and threat-intel sources
 
-Per-regulation clause crosswalks to the threat-model artifact (what each standard expects to find in §1 / §2 / §3 / §4) live in `regulations.md`. This section is the strategic-stratum citation index — load `regulations.md` when a regulatory deliverable is in the pipeline.
+Per-regulation clause crosswalks to the threat-model artifact (what each standard expects to find in §1 / §2 / §3 / §4) live in `regulations.md` and load with the rest of the pack — medical devices are regulated by default. This section is the strategic-stratum citation index; `regulations.md` is the clause-level companion that drives §1 prose, §3 mitigation labeling, and §4 next-review trigger wording.
 
 Cite at the strategic stratum (§2.3) when applicable:
 

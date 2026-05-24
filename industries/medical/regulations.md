@@ -11,7 +11,7 @@ This file is the **regulatory crosswalk** layer of the medical pack. For each in
 - The **Four Questions ↔ TIR57 / ISO 14971 joint workflow** lives in `domain-notes.md` § "Four Questions ↔ TIR57". This file references it but does not redraw the table.
 - The **§1 context fields** (device class, intended use, invasiveness, etc.) live in `domain-notes.md` § "Medical-device §1 context". This file uses them as inputs to its crosswalks.
 
-Read this file when a submission is in flight (FDA premarket, MDR / IVDR notified-body, HIPAA Security Rule audit, IEC 81001-5-1 / 62304 audit) and you need to confirm the threat-model document carries what each reviewer's checklist will look for. For non-regulated systems this file does not load.
+This file loads with the rest of the medical pack — same load rule as `domain-notes.md` and `risk-rating.md`. Medical devices are regulated by default; the only question is *which* regulator(s) the artifact is being read against, not whether the clauses apply. Whether a submission is in flight or not changes which table cells are cited most often in §2.3 prose, but does not change whether the crosswalks shape §1 prose, §3 `SR-###` labeling, and the §4 next-review trigger. An internal-only threat-model exercise on a medical device is the *predecessor* to a submission, not an alternative to one — write it so the eventual submission lead can resolve it against this file.
 
 ## Regulatory landscape at a glance
 
@@ -211,15 +211,14 @@ For a submission spanning multiple jurisdictions, the threat-model artifact is *
 
 State this composition explicitly in §1 prose of any multi-jurisdiction submission so the reviewer can see the joint structure on the first page.
 
-## When this file does not load
+## Scope and edge cases
 
-Three conditions where this file (and the rest of the medical pack) should not load:
+This file loads whenever the medical pack loads — same trigger, no separate gate. Two edge cases worth naming:
 
-- The system is not a medical device and is not in clinical IT scope. (A consumer wellness app deliberately out of FDA / MDR scope per documented exemptions — *Software in a Medical Device* (SiMD) is in scope; a general-fitness step counter is not.)
-- The system is medical but the engagement is a minimum-viable internal threat-model exercise with no regulatory deliverable in the pipeline. The pack's §1 context fields still apply; the per-regulation crosswalks here are deadweight. Skip this file; load `domain-notes.md` + `risk-rating.md` + `worked-examples.md`.
-- The system is regulated but by a body not covered here (FDA radiation-emitting product without medical claim; non-EU non-US jurisdictions). Use this file's structure as a template; consult the local regulator directly.
+- **Not a medical device.** A consumer wellness app deliberately out of FDA / MDR scope per documented exemptions (a general-fitness step counter making no medical claim) doesn't load the pack at all; this file is moot. *Software in a Medical Device* (SiMD) is in scope and does load. If you're unsure whether the system meets the cyber-device or medical-device definition, walk the § 524B determination crosswalk above and the MDR Article 2 references — that determination is itself a §1 prose decision the threat model records.
+- **Regulated by a body not covered here.** FDA radiation-emitting product without a medical claim, or a non-US / non-EU jurisdiction (PMDA in Japan, NMPA in China, Health Canada under CMDR, ANVISA in Brazil, TGA in Australia). The pack still loads and this file's structure still applies — substitute the local regulator's clause set into the crosswalks. Several non-US regulators harmonize against IEC 81001-5-1, IEC 62304, and ISO 14971, so most of this file's per-standard sections still resolve cleanly; only the FDA / MDR / HIPAA jurisdiction-specific tables change.
 
-For all other in-scope medical-device threat models, this file is the strategic-stratum source for §2.3 and the auditor-facing crosswalk a submission lead resolves against.
+For all other in-scope medical-device threat models, this file shapes §1 prose (the joint-artifact paragraph naming the regulators by clause), §3 mitigation labeling (each `SR-###` resolves against named standard clauses), and §4 next-review-trigger wording (post-market obligations under § 524B + IEC 81001-5-1 clause 6 + MDR Article 83 in one statement). It is the auditor-facing crosswalk that the submission lead resolves against — and the predecessor crosswalk an internal-only exercise should be authored to satisfy.
 
 ## Citations
 
