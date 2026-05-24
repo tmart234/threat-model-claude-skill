@@ -1,0 +1,16 @@
+{
+  "_comment": "Paste into ~/.claude/settings.json (or .claude/settings.json for project-scoped install). Replace the path with wherever you cloned this repo. Merge with any existing `hooks` block — don't overwrite it.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/skills/threat-modeler/hooks/validate-threat-artifact.py"
+          }
+        ]
+      }
+    ]
+  }
+}

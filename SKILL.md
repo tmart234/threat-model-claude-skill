@@ -61,7 +61,7 @@ The §1 fields in `assets/threat-model-template.md` are the structured form of t
 
 **Round 1.5 — Technology, environment, and ownership (Q1, before the DFD).** This round turns a generic DFD into one that reflects this system in its environment; skipping it is how trust boundaries get missed. Fill the template's "Technology stack and environment" section — four things, none optional:
 
-- **Protocols and runtimes.** Cite the actual protocol per flow ("HTTPS + mTLS", "MQTT over TLS", "BLE GATT") — generic labels like "data" hide threats. Note each process's runtime/host, identity provider, and secrets store.
+- **Protocols and runtimes.** Cite protocol + operation per flow (`POST /v1/orders`, `FC03 Read Holding`, `C-STORE`) — generic labels hide threats; convention in `references/dfd-mermaid.md` § "Conventions". Note each process's runtime/host, IdP, and secrets store. Before threats, for each named tech: name a known attack class / CVE family, look it up, or record `ASM-research: <component>` — generic STRIDE against unfamiliar protocols without that flag reads as competence and isn't.
 - **Environment type per zone** — cloud / on-prem enterprise / embedded-IoT / OT-ICS / mobile / hybrid. Boundary patterns differ sharply by type.
 - **Ownership per zone** — who can change configuration, run the patch cycle, control IAM (vendor, customer, end-user, cloud provider, mobile-OS vendor, SaaS). Ownership ≠ data custody ≠ legal accountability. Mark it in each DFD subgraph label; if an owner isn't named, record an assumption and proceed.
 - **Physical and operational context** — where the host lives, tamper protections (secure boot, SE / TEE), exposed debug / USB / removable-media ports, network exposure (air-gapped / segmented / DMZ / internet-facing).
@@ -197,29 +197,16 @@ Two axes — keep them separate (canonical generation-vs-characterization framin
 
 ## References
 
-Read on demand. Each file carries its own `Related:` cross-links and a "canonical home" declaration — don't duplicate their content back into output.
+Read on demand. Each file declares its own canonical home and `Related:` cross-links — don't duplicate their content back into output.
 
-- `methodologies.md` — three-stratum framing, system-type decision matrix, STRIDE swap/supplement methods, cyber-physical attack paths, sector ISAC / regulator lists.
-- `environments.md` — per-environment trust-boundary patterns, ownership taxonomy, domain notes.
-- `centric-methods.md` — entry-point taxonomy; generation vs characterization.
-- `data-centric.md` — NIST SP 800-154 data-centric workflow.
-- `capec.md` — the STRIDE → CAPEC → CWE → ATT&CK → D3FEND chain, CWE selection, abstraction levels.
-- `stride-prompts.md` — STRIDE category prompts, per-element examples, Per-Element vs Per-Interaction, enumeration tactics, mitigation tables, NIST CSF + 800-53 axes.
-- `dfd-mermaid.md` — DFD-to-Mermaid mapping, dashed/nested-subgraph patterns, labeling, worked examples.
-- `non-dfd-models.md` — sequence / swim-lane and state diagrams.
-- `validation.md` — Q4 deep dive: conformance, the three Shostack checklists, pen testing, third-party-code threats.
-- `manifesto.md` — Manifesto values / principles / patterns / anti-patterns, the failure-mode catalog.
-- `risk-rating.md` — base CVSS 3.1 vector construction (workflow A), §3 sort heuristic, TM-BOM `risks[]` translation, cyber-physical attack-path scoring, OWASP-RR / DREAD notes.
-- `risk-registry.md` — workflow B: environmental scoring, deployment-context interview, `ENV#` register, implemented-control inventory, CVSS environmental modifiers, residual-risk acceptance.
-- `stpa.md` — safety + security joint hazard analysis; runs as a supplement to flow-centric + STRIDE. Load when a worst case is physical harm.
-- `examples.md` — pointer to the OWASP Threat Model Library worked examples.
-- `tm-bom.md` — TM-BOM emission procedure. Load only when emitting a TM-BOM.
+- **Methodology & framing**: `methodologies.md` (three-stratum, system-type decision matrix, STRIDE supplement methods, sector ISAC / regulator lists), `centric-methods.md` (entry-point taxonomy, generation vs characterization), `manifesto.md` (principles + the failure-mode catalog), `validation.md` (Q4 deep dive, Shostack checklists, third-party-code threats).
+- **Generation passes**: `stride-prompts.md` (STRIDE prompts, Per-Element vs Per-Interaction, enumeration tactics, mitigation tables, NIST CSF + 800-53 axes), `data-centric.md` (NIST SP 800-154), `capec.md` (STRIDE → CAPEC → CWE → ATT&CK → D3FEND chain), `stpa.md` (safety+security joint hazard analysis — load when worst case is physical harm).
+- **Diagrams & environment**: `dfd-mermaid.md` (DFD-to-Mermaid, dashed / nested subgraphs, flow-naming convention), `non-dfd-models.md` (sequence / swim-lane / state), `environments.md` (per-environment trust-boundary patterns, ownership taxonomy).
+- **Scoring & emission**: `risk-rating.md` (CVSS 3.1 base vector, §3 sort, TM-BOM `risks[]` translation, OWASP-RR / DREAD notes), `risk-registry.md` (workflow B environmental + residual), `tm-bom.md` (load only when emitting a TM-BOM), `examples.md` (OWASP TML pointer).
 
-Assets: blank threat-model template `assets/threat-model-template.md`; TM-BOM starter `assets/tm-bom-example.json`; OWASP TML JSON schema (v1.0.2) for TM-BOM validation `assets/threat-model.schema.json`; blank risk-registry template `assets/risk-registry-template.md`; risk-registry starter `assets/risk-registry-example.json`; risk-registry schema `assets/risk-registry.schema.json`.
+Assets in `assets/`: threat-model and risk-registry templates and worked starters, plus the OWASP TML (v1.0.2) and risk-registry JSON schemas for `check-jsonschema` validation. Scripts in `scripts/`: `cvss-calc.py` wraps the `cvss` PyPI library (`pip install -r scripts/requirements.txt`; `--test` for self-test) — both workflows call it for deterministic scoring.
 
-Scripts: `scripts/cvss-calc.py` — CVSS 3.x / 4.0 calculator (wraps the `cvss` PyPI library; `pip install -r scripts/requirements.txt`). Both workflows call it for deterministic scoring. Self-test: `python3 scripts/cvss-calc.py --test`.
-
-**Industry packs.** Self-contained verticals under `industries/<industry>/`. **Discovery rule**: a pack exists when `industries/<X>/domain-notes.md` is present; when present, it loads whenever the system is in domain `X` — required at modeling time, no opt-out. "Optional" applies only at the repo level: the core (`SKILL.md` + `references/` + `assets/`) depends on nothing under `industries/`, so deleting the folder leaves a working general-purpose modeler. Worked example: `industries/medical/` (medical devices / PACS / DICOM / IoMT); entry point `industries/medical/README.md`. Adding a vertical: repo README.
+**Industry packs.** Self-contained verticals under `industries/<industry>/`. A pack exists when `industries/<X>/domain-notes.md` is present; when present, it loads whenever the system is in domain `X` — required at modeling time, no opt-out. "Optional" applies only at the repo level: deleting `industries/` leaves a working general-purpose modeler. Worked example: `industries/medical/` (medical devices / PACS / DICOM / IoMT); entry point `industries/medical/README.md`. Adding a vertical: repo README.
 
 ## Workflow B — Risk registry pass (environmental scoring, separate artifact)
 
@@ -233,17 +220,4 @@ The TM-BOM (Threat Model Bill of Materials) is a structured JSON companion to th
 
 ## Citations
 
-Concepts here paraphrase the sources below; cite them in any output that quotes or substantively summarizes them. Fuller per-source detail lives in each reference file's "Sources paraphrased" header.
-
-- **OWASP** — Threat Modeling community page, Process, Cheat Sheet, Security Culture v1.0; **Threat Model Library** (https://github.com/OWASP/www-project-threat-model-library, MIT-licensed — the TM-BOM JSON schema and worked-example repository).
-- **MITRE Threat Modeling Playbook** (Toreon, OWASP) — DFD3 conformance, sequence / state diagrams, the assumptions register, the silent risk transference / acceptance anti-pattern, NIST CSF + D3FEND mapping.
-- **Threat Modeling Manifesto** — values, principles, patterns, anti-patterns (CC-BY 4.0).
-- **Adam Shostack**, *Threat Modeling: Designing for Security* (Wiley, 2014) — Four Question Framework, STRIDE-Per-Element, diagramming / validation checklists, iteration tactics, bug-filing as exit point.
-- **NIST** — SP 800-154 (data-centric methodology); SP 800-53 r5 (control families); Cybersecurity Framework v2.0 (Protect / Detect / Respond / Recover).
-- **Tatam, Shanmugam, Azam & Kannoorpatti**, *A review of threat modelling approaches for APT-style attacks*, Heliyon 7 (2021, CC-BY 4.0) — three-stratum hybrid framing; CAPEC → CWE design-time payoff.
-- **MITRE** — ATT&CK, CAPEC, CWE, D3FEND (https://d3fend.mitre.org/).
-- **STRIDE** — Kohnfelder & Garg (Microsoft); **DESIST** — Gunnar Peterson; **Cyber Kill Chain** — Lockheed Martin.
-- **STPA** — Leveson, *Engineering a Safer World* (MIT Press, 2011) → STPA-Sec, Young & Leveson (2014) → STPA-SafeSec, Friedberg et al. (2017, CC-BY); cite the specific paper when the distinction matters.
-- **Risk-prioritized cyber-physical attack paths** — Stellios, Kotzanikolaou & Grigoriadis (2021).
-
-Industry packs carry their own `Citations` sections for domain-specific sources (ISO 14971, AAMI TIR57, FDA *Cybersecurity in Medical Devices*, the MITRE CVSS Rubric for Medical Devices, DICOM / HL7 specs).
+Concepts here paraphrase upstream sources. The canonical per-file list — with license terms, edition years, and which sections paraphrase which work — lives in each reference file's "Sources paraphrased" header; cite the upstream source in any output that quotes or substantively summarizes it. The skill's load-bearing primary sources are: OWASP (Threat Modeling material + the MIT-licensed Threat Model Library schema); MITRE Threat Modeling Playbook (Toreon / OWASP); Threat Modeling Manifesto (CC-BY 4.0); Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014); NIST SP 800-154 / 800-53 r5 / CSF v2.0; Tatam et al., Heliyon 7 (2021, CC-BY 4.0); MITRE ATT&CK / CAPEC / CWE / D3FEND; STRIDE (Kohnfelder & Garg); Cyber Kill Chain (Lockheed Martin); Leveson STPA and security extensions (STPA-Sec 2014, STPA-SafeSec Friedberg 2017); Stellios et al. cyber-physical attack paths (2021). Industry packs carry their own `Citations` sections for domain-specific sources (medical: ISO 14971, AAMI TIR57, FDA *Cybersecurity in Medical Devices*, the MITRE Medical-Device CVSS Rubric, DICOM / HL7).

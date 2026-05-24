@@ -246,16 +246,23 @@ threat-modeler/
 │   ├── stride-prompts.md                # STRIDE per-element prompts and checklists
 │   ├── tm-bom.md                        # TM-BOM (OWASP TML JSON) emission procedure and schema mapping
 │   └── validation.md                    # Threat model validation and review guidance
-└── industries/                          # Optional, deletable industry vertical packs
-    └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
-        ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
-        ├── domain-notes.md              # §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
-        ├── risk-rating.md               # Clinical-context CVSS rubric (extends workflow A); ISO 14971 / AAMI TIR57 view (lives in workflow B's risk registry)
-        ├── regulations.md               # Per-regulation clause crosswalks (FDA 524B / 2023, IEC 81001-5-1 / 62304 / 62443-4-1, ISO 14971, AAMI TIR57, HIPAA, MDR / IVDR, MDCG 2019-16)
-        └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
+├── industries/                          # Optional, deletable industry vertical packs
+│   └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
+│       ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
+│       ├── domain-notes.md              # §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
+│       ├── risk-rating.md               # Clinical-context CVSS rubric (extends workflow A); ISO 14971 / AAMI TIR57 view (lives in workflow B's risk registry)
+│       ├── regulations.md               # Per-regulation clause crosswalks (FDA 524B / 2023, IEC 81001-5-1 / 62304 / 62443-4-1, ISO 14971, AAMI TIR57, HIPAA, MDR / IVDR, MDCG 2019-16)
+│       └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
+├── agents/                              # Optional Claude Code companion — see agents/README.md
+│   ├── README.md                        # What this is, how to install, why it isn't bundled into SKILL.md
+│   └── threat-model-critic.md           # Read-only subagent: independent pre-ship critique against the manifesto failure-mode catalog
+└── hooks/                               # Optional Claude Code companion — see hooks/README.md
+    ├── README.md                        # What this is, how to install, why it isn't bundled into SKILL.md
+    ├── validate-threat-artifact.py      # PostToolUse hook: CAPEC / CVE / CVSS-score / JSON-schema checks at write time
+    └── settings.snippet.json            # Drop-in ~/.claude/settings.json snippet that wires the hook to Write|Edit
 ```
 
-The core skill — `SKILL.md`, every file under `references/`, and `assets/` — must all be present at these paths for the skill to function correctly; `SKILL.md` references them by relative path. The `industries/` tree is **optional**: each vertical pack is self-contained and loaded only when a system matches its domain. Deleting `industries/` (or any single vertical under it) leaves the core skill fully functional.
+The core skill — `SKILL.md`, every file under `references/`, and `assets/` — must all be present at these paths for the skill to function correctly; `SKILL.md` references them by relative path. The `industries/` tree is **optional**: each vertical pack is self-contained and loaded only when a system matches its domain. Deleting `industries/` (or any single vertical under it) leaves the core skill fully functional. The `agents/` and `hooks/` trees are **also optional and Claude Code-specific**: the skill is fully portable to Claude.ai and the API without them — see "Optional Claude Code companion" below.
 
 ## Install
 
@@ -272,6 +279,16 @@ git clone https://github.com/tmart234/threat-model-claude-skill .claude/skills/t
 If you cloned with the default directory name (`threat-model-claude-skill/`), rename it to `threat-modeler/` so the skill loader picks it up.
 
 This is a single-skill repository: the repo root *is* the skill directory, so `README.md`, `LICENSE`, and `.git/` sit alongside `SKILL.md` after cloning. That is expected and harmless — the skill loader reads only `SKILL.md` and the `references/`, `assets/`, and `industries/` files it links; it never loads `README.md`, so there is nothing to delete. (`industries/medical/README.md` is the medical pack's entry point and *is* linked from `SKILL.md`, so it loads on demand like any other reference file.)
+
+## Optional Claude Code companion
+
+Two opt-in extras live under `agents/` and `hooks/`. Both are **Claude Code-only** and **not part of the portable skill** — `SKILL.md` does not depend on them, so the skill works identically on Claude.ai and the API whether they're installed or not. They exist to harden the two weakest points in any artifact-producing skill: review-by-author and reference hallucination.
+
+- **`agents/threat-model-critic.md`** — a read-only subagent (tools: `Read`, `Grep`, `Glob` only — no `Edit`, no `Write`, no `Bash`) that runs an independent pre-ship critique against `references/manifesto.md` § "Failure-mode catalog" and the Q4 conformance checks in `references/validation.md`. `SKILL.md` already tells Claude to do this self-review pass; the agent exists because review-by-author is the weakest review — the model that wrote a padded asset list is the least likely model to flag it. Invoke it after a draft exists with *"use the threat-model-critic agent to review the draft at `<path>`"* and it returns a single markdown punch list grouped by **Blocking / Should-fix / Nits**. Install: copy `agents/threat-model-critic.md` into `~/.claude/agents/` (user-scoped) or `.claude/agents/` (project-scoped). Full notes in `agents/README.md`.
+
+- **`hooks/validate-threat-artifact.py`** — a `PostToolUse` hook on `Write|Edit` that validates threat-model artifacts at write time and surfaces problems to Claude as same-turn feedback. It checks (a) CAPEC-ID plausibility (catches `CAPEC-9999`-style hallucinations against the published ceiling), (b) CVE-year sanity, (c) CVSS-vector ↔ nearby-score consistency (computes the score with `scripts/cvss-calc.py` and flags mismatches with the corrective command), and (d) TM-BOM / risk-registry JSON validity against `assets/threat-model.schema.json` and `assets/risk-registry.schema.json` via `check-jsonschema`. The hook never blocks (exit 0); it only warns. It short-circuits cheaply on files that aren't threat-model artifacts so the cost on unrelated edits is negligible. `SKILL.md`'s discipline ("verify CAPEC / CWE / CVE IDs against the live catalog", "run `cvss-calc.py`") is model-level — Claude has to remember it. This hook is harness-level — it runs deterministically every time and can't be talked around. The two are complementary, not redundant. Install: merge `hooks/settings.snippet.json` into `~/.claude/settings.json` (paths in the snippet assume the skill is at `~/.claude/skills/threat-modeler/`). Optional deps: `pip install -r scripts/requirements.txt` for CVSS checks; `pip install check-jsonschema` for JSON schema checks. Full notes in `hooks/README.md`.
+
+Both companion pieces follow the same rule the rest of the repo follows: deletable, self-contained, no upstream dependency. The skill stays portable; Claude Code users get an extra layer of write-time enforcement and independent review.
 
 ## License
 

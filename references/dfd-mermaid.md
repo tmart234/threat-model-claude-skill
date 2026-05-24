@@ -164,7 +164,22 @@ The outer subgraph is the device as a unit (a physical box, an account); the inn
 
 ## Conventions to keep things readable
 
-- **Label every flow.** "MQTT over TLS (telemetry)" not "data". Concrete protocols make threats tractable: an attacker can craft malformed frames against an open MQTT listener, but they can't attack a flow labeled "data".
+- **Label every flow — protocol + operation.** A known flow has both: the wire protocol (HTTP, DICOM, Modbus, gRPC, MQTT, BLE GATT, CAN-UDS) and the specific operation on it (`POST /v1/orders`, `C-STORE`, `FC03 Read Holding 40001-40010`). If you know the technology in the stack, you almost always know both — generic labels (`data`, `in`, `out`, `request`, `response`, `traffic`) and protocol-without-operation (`MQTT`, `HTTP`, `DICOM` alone) are reserved for genuinely proprietary or undocumented flows, and any flow that lands a generic label must carry an `ASM#` naming what's still to discover. Standard-form examples:
+
+  | Protocol | Example flow label |
+  |---|---|
+  | HTTP / REST | `POST /v1/orders` |
+  | gRPC | `OrderService.Place` |
+  | MQTT | `PUB telemetry/temp/{device-id}` |
+  | DICOM | `C-STORE (CT Image SOP)` |
+  | HL7 v2 / FHIR | `ADT^A01 admit` / `POST /Patient` |
+  | Modbus | `FC03 Read Holding 40001-40010` |
+  | OPC UA | `Read NodeId=ns=2;s=Tank1.Level` |
+  | BLE GATT | `Notify char-UUID=0x2A37 (heart-rate)` |
+  | CAN-UDS | `0x7E0 DiagnosticSessionControl (programming)` |
+  | SQL / object store | `SELECT … FROM secrets WHERE tenant=…` / `GetObject s3://bucket/key` |
+
+  `MQTT (telemetry)` is incomplete — protocol without operation. `PUB /telemetry/temp` is complete. Concrete protocol+operation makes threats tractable: an attacker can abuse `FC06 Write Single Register` against an unauthenticated Modbus slave, but they can't attack a flow labeled "data". When the operation set is large (every REST endpoint of an API), put the highest-value operations on the diagram (auth, payment, admin, key-management) and enumerate the rest in the threat table.
 - **Direction matters.** Use `-->` for one-way and `<-->` only when the flow truly is symmetric request/response with the same content. For RPC-style flows, draw two arrows with their actual content labels.
 
   **Deviation from DFD3.** DFD3 (per the MITRE Threat Modeling Playbook §2.3.1.1, citing Shostack) defaults to a *double-headed* arrow because production traffic usually flows in both directions, with one filled / one open arrowhead reserved to signal which side initiates. **This skill deviates and defaults to one-way arrows** because the threats on each direction differ under STRIDE-Per-Element (a request flow and a response flow have different Spoofing / Tampering / Information-Disclosure surfaces), and collapsing them onto one bidirectional edge hides one of the two threat sets. Two one-way arrows with their actual content labels — request and response drawn separately — is what STRIDE-Per-Element wants. For genuinely symmetric flows (UDP heartbeats with identical content both ways, peer-to-peer gossip, mirrored replication), `<-->` is fine and matches DFD3. Document the deviation if you're claiming DFD3 conformance to a regulator; the choice is defensible but not silent.
