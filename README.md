@@ -127,7 +127,7 @@ The skill is general-purpose — it scales down to a low-stakes internal web app
 The deeper machinery is aimed at:
 
 - **Medical devices and clinical systems** — FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, EU MDR / IVDR, HIPAA, H-ISAC sector framing; PACS / RIS / VNA, DICOM- and HL7-adjacent services, IoMT / multi-device clinical rooms. Includes the §1 context block aligned to regulatory submissions, the AAMI TIR57 `P1 × P2` cyber-to-safety bridge into ISO 14971, and the FDA-aligned CVSS rubric for medical devices. This depth lives in the `industries/medical/` vertical pack — see `industries/medical/README.md`.
-- **Safety-critical systems** — anything where a worst-case outcome is physical harm to people, equipment, or the environment: medical, ICS / SCADA / OT (IEC 62443), automotive (ISO 26262 cyber), aerospace, robotics, consumer IoT that controls something dangerous. STPA / STPA-Sec joint hazard analysis lives in `references/stpa.md`; the safety-bump risk-rating rule lives in `references/risk-rating.md`.
+- **Safety-critical systems** — anything where a worst-case outcome is physical harm to people, equipment, or the environment: medical, ICS / SCADA / OT (IEC 62443), automotive (ISO 26262 cyber), aerospace, robotics, consumer IoT that controls something dangerous. STPA / STPA-Sec joint hazard analysis lives in `references/stpa.md`; CVSS base scoring in `references/risk-rating.md`; deployment-time residual scoring (where the safety-case `P2` composition lives) in `references/risk-registry.md`.
 - **Regulated and sector-targeted software** — multi-tenant SaaS with compliance scope (PCI, GDPR, HIPAA), AI / ML systems, third-party-integrated systems, anything with a SOC handoff or sector ISAC adversary model.
 - **General software and architecture review** — web apps, cloud-native, embedded / IoT, mobile, on-prem enterprise. Per-environment trust-boundary patterns and domain notes in `references/environments.md`.
 
@@ -158,7 +158,13 @@ threat-modeler/
 ├── assets/
 │   ├── threat-model-template.md         # Blank threat model template
 │   ├── threat-model.schema.json         # OWASP TML JSON schema (v1.0.2) — bundled for TM-BOM validation
-│   └── tm-bom-example.json              # Worked TM-BOM JSON example (OWASP TML schema)
+│   ├── tm-bom-example.json              # Worked TM-BOM JSON example (OWASP TML schema)
+│   ├── risk-registry-template.md        # Blank risk registry template (workflow B output)
+│   ├── risk-registry.schema.json        # JSON schema for the risk registry
+│   └── risk-registry-example.json       # Worked risk-registry example
+├── scripts/
+│   ├── cvss-calc.py                     # CVSS 3.x / 4.0 calculator (thin wrapper around the `cvss` PyPI library)
+│   └── requirements.txt                 # `cvss>=3.0` — install with `pip install -r scripts/requirements.txt`
 ├── references/                          # Industry-agnostic methodology — the core skill
 │   ├── capec.md                         # CAPEC attack pattern catalog guidance
 │   ├── centric-methods.md               # Entry-point taxonomy (asset / data / flow / process / etc.)
@@ -169,7 +175,8 @@ threat-modeler/
 │   ├── manifesto.md                     # Threat Modeling Manifesto principles
 │   ├── methodologies.md                 # Hybrid framing, system-type matrix; STRIDE, PASTA, LINDDUN, etc.
 │   ├── non-dfd-models.md                # Sequence / swim-lane and state diagrams in Mermaid
-│   ├── risk-rating.md                   # Risk rating (CVSS-derived AV/PR/AC, OWASP RR, cyber-physical paths)
+│   ├── risk-rating.md                   # Workflow A — base CVSS vector construction, TM-BOM `risks[]` derivation
+│   ├── risk-registry.md                 # Workflow B — environmental scoring + residual-risk acceptance
 │   ├── stpa.md                          # STPA — safety + security joint hazard analysis
 │   ├── stride-prompts.md                # STRIDE per-element prompts and checklists
 │   ├── tm-bom.md                        # TM-BOM (OWASP TML JSON) emission procedure and schema mapping
@@ -178,7 +185,7 @@ threat-modeler/
     └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
         ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
         ├── domain-notes.md              # §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
-        ├── risk-rating.md               # ISO 14971 / AAMI TIR57 mapping + clinical-context CVSS
+        ├── risk-rating.md               # Clinical-context CVSS rubric (extends workflow A); ISO 14971 / AAMI TIR57 view (lives in workflow B's risk registry)
         ├── regulations.md               # Per-regulation clause crosswalks (FDA 524B / 2023, IEC 81001-5-1 / 62304 / 62443-4-1, ISO 14971, AAMI TIR57, HIPAA, MDR / IVDR, MDCG 2019-16)
         └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
 ```

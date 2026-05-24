@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmart234/threat-model-claude-skill/blob/main/assets/risk-registry.schema.json",
+  "title": "Threat-modeler skill — Risk Registry",
+  "description": "Workflow B output. Pairs a TM-BOM (workflow A output) with environmental CVSS scoring, implemented-control evidence, and residual acceptance decisions for one specific deployment.",
+  "type": "object",
+  "required": [
+    "registry_version",
+    "tm_bom_reference",
+    "deployment_context",
+    "acceptability_bar",
+    "scored_at",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "registry_version": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)*$",
+      "description": "Version of this registry, bumped per the registry's own changelog (independent of the TM-BOM version)."
+    },
+    "tm_bom_reference": {
+      "type": "object",
+      "required": ["file", "model_version"],
+      "additionalProperties": false,
+      "description": "Identifier of the TM-BOM this registry scored against. The pair (file path, content hash) must reproduce the same registry on rerun.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Relative path or URL of the TM-BOM JSON."
+        },
+        "model_version": {
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "description": "Value of the TM-BOM's top-level `version` field at scoring time."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of the TM-BOM file bytes at scoring time."
+        },
+        "report": {
+          "type": "string",
+          "description": "Relative path or URL of the markdown threat model report, if separate."
+        }
+      }
+    },
+    "deployment_context": {
+      "type": "string",
+      "description": "Free-form 1-2 paragraph description of the deployment topology, regulatory posture, and data classes actually handled."
+    },
+    "acceptability_bar": {
+      "type": "object",
+      "required": ["engineering"],
+      "additionalProperties": false,
+      "description": "The residual-score thresholds this registry is being judged against.",
+      "properties": {
+        "engineering": {
+          "type": "string",
+          "description": "e.g. 'residual >= 7.0 (HIGH) requires Mitigate or named Accept'."
+        },
+        "regulator_facing": {
+          "type": "string"
+        },
+        "corporate_or_governance": {
+          "type": "string"
+        }
+      }
+    },
+    "scored_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Date this registry was scored. Re-runs against new control state should emit a new registry version with an updated `scored_at`."
+    },
+    "env_register": {
+      "type": "array",
+      "description": "Deployment assumptions register. Falsifiable statements that drive CVSS environmental modifiers.",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ENV[0-9]+$"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "implemented_controls": {
+      "type": "array",
+      "description": "One entry per SR-### in the source threat model's §3 mitigation table. Maturity below `deployed` does not move CVSS modifiers.",
+      "items": {
+        "type": "object",
+        "required": ["control_id", "implemented", "maturity"],
+        "additionalProperties": false,
+        "properties": {
+          "control_id": {
+            "type": "string",
+            "pattern": "^[0-9a-z-]+$",
+            "description": "TM-BOM symbolic_name of the control (e.g. 'sr-002')."
+          },
+          "title": {
+            "type": "string"
+          },
+          "implemented": {
+            "enum": ["yes", "partial", "planned", "no"]
+          },
+          "maturity": {
+            "enum": ["verified", "deployed", "partial", "untested"]
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "gaps": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "description": "One row per threat in the source TM-BOM.",
+      "items": {
+        "type": "object",
+        "required": [
+          "threat_id",
+          "base_vector",
+          "response"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "threat_id": {
+            "type": "string",
+            "pattern": "^[0-9a-z-]+$",
+            "description": "TM-BOM symbolic_name of the threat (e.g. 't-1')."
+          },
+          "base_vector": {
+            "type": "string",
+            "pattern": "^CVSS:[34]\\.[0-9](/[A-Z]+:[A-Z]+)+$",
+            "description": "CVSS 3.x or 4.0 base vector, identical to the source TM-BOM's extension."
+          },
+          "base_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Populated by `scripts/cvss-calc.py --batch ... --write` from `base_vector`."
+          },
+          "base_severity": {
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
+          },
+          "environmental_vector": {
+            "type": "string",
+            "pattern": "^CVSS:[34]\\.[0-9](/[A-Z]+:[A-Z]+)+$",
+            "description": "CVSS 3.x environmental vector (base vector + M*/CR/IR/AR overrides). If no modifiers apply, omit."
+          },
+          "environmental_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "environmental_severity": {
+            "enum": ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
+          },
+          "implemented_controls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-z-]+$"
+            },
+            "description": "Subset of `implemented_controls[].control_id` that this row claims credit for. Only controls at `deployed` or `verified` maturity should appear."
+          },
+          "residual_rationale": {
+            "type": "string",
+            "description": "1-2 sentences naming the modifier shifts and the ENV# / SR-### IDs that drove them."
+          },
+          "response": {
+            "enum": ["Mitigate", "Eliminate", "Transfer", "Accept"]
+          },
+          "decision": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "rationale": {
+                "type": "string"
+              },
+              "decision_maker": {
+                "type": "string",
+                "description": "Name + role (e.g. 'A. Smith, Engineering Director')."
+              },
+              "decided_at": {
+                "type": "string",
+                "format": "date"
+              },
+              "receiving_party": {
+                "type": "string",
+                "description": "For Transfer rows: who is now responsible."
+              },
+              "transferred_control": {
+                "type": "string",
+                "description": "For Transfer rows: the concrete control the receiving party owns."
+              },
+              "planned_completion": {
+                "type": "string",
+                "format": "date",
+                "description": "For Mitigate rows not yet at `verified` maturity."
+              },
+              "tracker_id": {
+                "type": "string",
+                "description": "For Mitigate rows: Jira / Polarion / GitHub Issue ID."
+              }
+            }
+          },
+          "next_review_trigger": {
+            "type": "string",
+            "description": "What event reopens this row — control regression, deployment topology change, regulator update, time-elapsed."
+          }
+        }
+      }
+    }
+  }
+}

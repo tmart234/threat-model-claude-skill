@@ -2,7 +2,7 @@
 name: threat-modeler
 description: 'Use when the user asks the assistant to *produce* a threat model, security architecture review, attack-surface analysis, or "what can go wrong with this system" — typically against a paste of an architecture, design, spec, code, or component list — or when they name a methodology (STRIDE, LINDDUN, PASTA, STPA) and ask for design-time analysis of *their* system. Also use for regulatory threat-model deliverables (FDA premarket cybersecurity, IEC 81001-5-1, IEC 62443, ISO 26262 cyber). The trigger is the request to *produce an artifact*, not the mention of a term. Do **not** use for educational queries, definitions, methodology comparisons not tied to a specific system, coursework, pen-test planning, vulnerability scanning, incident response, SBOM generation, threat intel, CVE triage, or passing references to STRIDE / DFD / "attack surface" in unrelated discussions. When in doubt: is the user asking me to produce an artifact about a system they''ve described? If yes, use the skill; if no, answer directly.'
 license: Apache-2.0
-compatibility: 'Produces a Markdown threat-model document; the core workflow runs fully offline. Two optional steps use external resources when available: verifying cited CAPEC / CWE / CVE IDs needs network access to the MITRE catalogs, and TM-BOM JSON validation uses the check-jsonschema CLI. Portable across Claude.ai, Claude Code, and the API.'
+compatibility: 'Produces a Markdown threat-model document; core workflow runs offline. Optional: MITRE catalog network access to verify CAPEC / CWE / CVE IDs; `check-jsonschema` CLI for TM-BOM / registry JSON validation; the `cvss` PyPI package (`pip install -r scripts/requirements.txt`) for `scripts/cvss-calc.py`. Portable across Claude.ai, Claude Code, and the API.'
 metadata:
   author: tmart234
   version: 1.0.0
@@ -13,7 +13,9 @@ metadata:
 
 Produce a working threat model for an engineering team. State assumptions and proceed rather than interrogating. Ship a useful approximation rather than polishing. When STRIDE categorization is debatable, record the threat and move on. Before shipping, scan the draft against `references/manifesto.md` § "Failure-mode catalog" — padded asset lists, single-threat-per-element, generic mitigations like "apply RBAC", threat cells that aren't title-plus-description, mitigation table that doesn't match the threat table. A model with those shapes is worse than no model — it implies threats were considered when they weren't.
 
-**Minimum viable threat model.** For low-stakes systems (internal tool, no sector adversary, no regulator, no SOC handoff), the complete deliverable is: §1 with a DFD + a few assumptions, §2.1.a STRIDE-Per-Element using the **eight-column minimum-viable threat table** (§ "Threat enumeration"), §3 with one response per threat, and the three-check Q4. That's a finished threat model — not a deficient one. §2.1.b/c/d, §2.2, §2.3, TM-BOM JSON, and the five escalation columns (`CAPEC / CWE / Persona / Event / Source`) are escalations the *system* pulls in (regulated, multi-tenant, safety-critical, sector-targeted), not defaults the skill imposes.
+**Minimum viable threat model.** For low-stakes systems (internal tool, no sector adversary, no regulator, no SOC handoff), the complete deliverable is: §1 with a DFD + a few assumptions, §2.1.a STRIDE-Per-Element using the **six-column minimum-viable threat table** (§ "Threat enumeration"), §3 with one response per threat, and the three-check Q4. That's a finished threat model — not a deficient one. §2.1.b/c/d, §2.2, §2.3, TM-BOM JSON, and the five escalation columns (`CAPEC / CWE / Persona / Event / Source`) are escalations the *system* pulls in (regulated, multi-tenant, safety-critical, sector-targeted), not defaults the skill imposes.
+
+**Two workflows, one skill.** Workflow A below produces the threat model + TM-BOM JSON with **base CVSS vectors**. Workflow B (`references/risk-registry.md`), invoked *after* A is locked, runs an environmental-context interview and emits a **separate risk registry** with environmental scoring and residual-acceptance decisions. The threat model never carries environmental scoring.
 
 ## Pick a mode
 
@@ -126,25 +128,26 @@ For each DFD element, walk the STRIDE categories that apply. Threats follow data
 
 **Minimum-viable table (default for low-stakes systems):**
 
-| ID | Element | STRIDE | Threat | AV | PR | AC | Impact |
-|----|---------|--------|--------|----|----|----|--------|
-| T1 | Auth Service (P1) | S | **Session token replay**: An attacker replays a captured session token across the trust boundary to take over an authenticated session. | N | N | L | C, I |
+| ID | Element | STRIDE | Threat | Vector | Score |
+|----|---------|--------|--------|--------|-------|
+| T1 | Auth Service (P1) | S | **Session token replay**: An attacker replays a captured session token across the trust boundary to take over an authenticated session. | CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N | 9.1 |
 
-- **AV / PR / AC** — CVSS 3.1 intrinsic exposure: Attack Vector `N/A/L/P` (Network/Adjacent/Local/Physical), Privileges Required `N/L/H` (None/Low/High), Attack Complexity `L/H` (`H` only when conditions are beyond the attacker's control). Definitions and the §3 sort heuristic: `references/risk-rating.md`.
-- **Impact** — comma-separated subset of `C` / `I` / `A` (Confidentiality / Integrity / Availability). At least one — a row with no impact isn't a threat. Safety hazards (physical-harm impact) carry severity in the STPA section (`references/stpa.md`); cross-reference a hazard ID (`H-#`) in the `Element` cell when a threat triggers a hazard.
+- **Vector** — full CVSS 3.1 (or 4.0) base vector. Emit the string; **don't compute the score in your head**. Per-metric definitions: `references/risk-rating.md` § "CVSS 3.1 base vector".
+- **Score** — populated by `python3 scripts/cvss-calc.py --batch <tm-bom>.json --write` after enumeration (also fills TM-BOM `risks[]`). Single-vector spot-check: `python3 scripts/cvss-calc.py "<vector>"`. Dependency: `pip install -r scripts/requirements.txt`.
+- Safety hazards: cross-reference a `H-#` (STPA section, `references/stpa.md`) in the `Element` cell when a threat triggers a hazard — physical-harm severity isn't in the vector.
 
-**Escalation table — add `CAPEC | CWE | Persona | Event | Source` between `Threat` and `AV`** when the system warrants them: a TM-BOM will be emitted (all five populate the schema), §2.2 operational stratum is produced (the CAPEC → CWE → ATT&CK chain needs them), or the system is regulated / safety-critical / multi-tenant / sector-targeted.
+**Escalation table — add `CAPEC | CWE | Persona | Event | Source` between `Threat` and `Vector`** when the system warrants them: a TM-BOM will be emitted (all five populate the schema), §2.2 operational stratum is produced (the CAPEC → CWE → ATT&CK chain needs them), or the system is regulated / safety-critical / multi-tenant / sector-targeted.
 
-| ID | Element | STRIDE | Threat | CAPEC | CWE | Persona | Event | Source | AV | PR | AC | Impact |
-|----|---------|--------|--------|-------|-----|---------|-------|--------|----|----|----|--------|
-| T1 | Auth Service (P1) | S | **Session token replay**: … | CAPEC-60 (Reusing Session IDs) | CWE-294 | external-anonymous | session takeover | adversary | N | N | L | C, I |
+| ID | Element | STRIDE | Threat | CAPEC | CWE | Persona | Event | Source | Vector | Score |
+|----|---------|--------|--------|-------|-----|---------|-------|--------|--------|-------|
+| T1 | Auth Service (P1) | S | **Session token replay**: … | CAPEC-60 (Reusing Session IDs) | CWE-294 | external-anonymous | session takeover | adversary | CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N | 9.1 |
 
 - **CAPEC + CWE** — the attack pattern and the weakness it exploits. Don't pick CWE independently: pick the CAPEC, then cite the primary Base-level CWE from its Related Weaknesses. **Don't lift IDs from reference tables or worked examples** — confirm each pattern's definition matches *this* threat, then verify against the live MITRE catalog (mark unverified if offline). CWE selection, confirm-and-verify discipline, abstraction levels, domain-protocol fallback: `references/capec.md`.
 - **Persona** — symbolic name from the §1 personas table (`threats[].threat_persona`).
 - **Event** — ≤6-word verb phrase for *what happens* (`threats[].event`): *"session takeover"*, *"PHI exfiltration"*.
 - **Source** — enum `adversary / human_error / failure / events_beyond_org_control` (`threats[].sources`). Most threats are `adversary`; STPA non-adversarial scenarios are `human_error` or `failure`.
 
-§3 sorts threats most-exposed first (AV:N > A > L > P; PR:N > L > H; AC:L > H), then by Impact-set size — no standalone "Risk" column. Avoid DREAD. The OWASP TML schema's required `risks[].likelihood / impact / level / score` fields are derived from these row values at TM-BOM emission time per the translation in `references/risk-rating.md` § "Translation to TM-BOM enums".
+§3 sorts threats by base CVSS score (descending) from the `Score` column, with STPA hazard linkage as the tiebreak — no standalone "Risk" column. Avoid DREAD. The OWASP TML schema's required `risks[].likelihood / impact / level / score` fields are populated by `scripts/cvss-calc.py --batch <tm-bom>.json --write` per the mapping in `references/risk-rating.md` § "Translation to TM-BOM `risks[]` enums". Environmental / residual scoring is **not** in §2 / §3 / the TM-BOM — it lives in the separate risk registry, produced by workflow B (`references/risk-registry.md`) after the threat model is locked.
 
 Iteration tactics: walk across trust boundaries first (highest-value threats live there); start with whatever crosses the outermost boundary; don't skip a threat because it's not the category you're walking (write it down); every recorded threat ends up in the team's tracker. Full catalog: `references/stride-prompts.md` § "Enumeration tactics".
 
@@ -206,14 +209,23 @@ Read on demand. Each file carries its own `Related:` cross-links and a "canonica
 - `non-dfd-models.md` — sequence / swim-lane and state diagrams.
 - `validation.md` — Q4 deep dive: conformance, the three Shostack checklists, pen testing, third-party-code threats.
 - `manifesto.md` — Manifesto values / principles / patterns / anti-patterns, the failure-mode catalog.
-- `risk-rating.md` — the AV/PR/AC + CIA scheme, §3 sort heuristic, TM-BOM `risks[]` translation, clinical-context CVSS, ISO 14971 / TIR57 mapping.
+- `risk-rating.md` — base CVSS 3.1 vector construction (workflow A), §3 sort heuristic, TM-BOM `risks[]` translation, cyber-physical attack-path scoring, OWASP-RR / DREAD notes.
+- `risk-registry.md` — workflow B: environmental scoring, deployment-context interview, `ENV#` register, implemented-control inventory, CVSS environmental modifiers, residual-risk acceptance.
 - `stpa.md` — safety + security joint hazard analysis; runs as a supplement to flow-centric + STRIDE. Load when a worst case is physical harm.
 - `examples.md` — pointer to the OWASP Threat Model Library worked examples.
 - `tm-bom.md` — TM-BOM emission procedure. Load only when emitting a TM-BOM.
 
-Assets: blank template `assets/threat-model-template.md`; TM-BOM starter `assets/tm-bom-example.json`; OWASP TML JSON schema (v1.0.2) for TM-BOM validation `assets/threat-model.schema.json`.
+Assets: blank threat-model template `assets/threat-model-template.md`; TM-BOM starter `assets/tm-bom-example.json`; OWASP TML JSON schema (v1.0.2) for TM-BOM validation `assets/threat-model.schema.json`; blank risk-registry template `assets/risk-registry-template.md`; risk-registry starter `assets/risk-registry-example.json`; risk-registry schema `assets/risk-registry.schema.json`.
+
+Scripts: `scripts/cvss-calc.py` — CVSS 3.x / 4.0 calculator (wraps the `cvss` PyPI library; `pip install -r scripts/requirements.txt`). Both workflows call it for deterministic scoring. Self-test: `python3 scripts/cvss-calc.py --test`.
 
 **Industry packs.** Self-contained verticals under `industries/<industry>/`. **Discovery rule**: a pack exists when `industries/<X>/domain-notes.md` is present; when present, it loads whenever the system is in domain `X` — required at modeling time, no opt-out. "Optional" applies only at the repo level: the core (`SKILL.md` + `references/` + `assets/`) depends on nothing under `industries/`, so deleting the folder leaves a working general-purpose modeler. Worked example: `industries/medical/` (medical devices / PACS / DICOM / IoMT); entry point `industries/medical/README.md`. Adding a vertical: repo README.
+
+## Workflow B — Risk registry pass (environmental scoring, separate artifact)
+
+Workflow A above produces base / intrinsic scoring only. Environmental scoring is a **separate downstream pass** (`references/risk-registry.md`) that emits its own artifact — don't mix it into the threat model.
+
+Invoke only after the threat model is locked, and only when the user asks ("score this for our prod environment"). Three required clusters: **`ENV#` register** (deployment context — topology, network exposure, auth front-ends, data classes — distinct from §1's `ASM#`); **implemented-control inventory** (every `SR-###` with `implemented` / `maturity` / evidence — controls below `deployed` don't move modifiers); **acceptability bar**. The pass derives CVSS environmental modifiers per threat, runs `scripts/cvss-calc.py --batch <registry>.json --write`, captures residual rationale + response + decision-maker per row. Output: `<system>-risk-registry.md` + `.json` (template + schema in `assets/`); references the TM-BOM by filename + content hash for reproducibility.
 
 ## Producing the TM-BOM (machine-readable artifact)
 

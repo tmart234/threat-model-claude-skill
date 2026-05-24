@@ -175,17 +175,17 @@ flowchart LR
 
 #### 2.1.a Flow-centric STRIDE-Per-Element
 
-> **Pick the table shape by stakes** (see `SKILL.md` § "Threat enumeration"). The eight-column table below is the minimum-viable default. When a TM-BOM will be emitted, §2.2 is produced, or the system is regulated / safety-critical / multi-tenant / sector-targeted, switch to the escalation shape — insert `CAPEC | CWE | Persona | Event | Source` between `Threat` and `AV`. Use one shape consistently across §2.1.a / §2.1.b / §2.1.c.
+> **Pick the table shape by stakes** (see `SKILL.md` § "Threat enumeration"). The six-column table below is the minimum-viable default. When a TM-BOM will be emitted, §2.2 is produced, or the system is regulated / safety-critical / multi-tenant / sector-targeted, switch to the escalation shape — insert `CAPEC | CWE | Persona | Event | Source` between `Threat` and `Vector`. Use one shape consistently across §2.1.a / §2.1.b / §2.1.c.
 
-| ID | Element | STRIDE | Threat | AV | PR | AC | Impact |
-|----|---------|--------|--------|----|----|----|--------|
-| T1 |         |        |        |    |    |    |        |
-| T2 |         |        |        |    |    |    |        |
+| ID | Element | STRIDE | Threat | Vector | Score |
+|----|---------|--------|--------|--------|-------|
+| T1 |         |        |        | CVSS:3.1/AV:_/AC:_/PR:_/UI:_/S:_/C:_/I:_/A:_ | <auto> |
+| T2 |         |        |        |        |       |
 
 > **Threat**: `**Title**: description.` — a ≤6-word noun-phrase title, then a 1–2 sentence concrete description. E.g. `**Session token replay**: An attacker captures a session token and replays it across the trust boundary to take over an authenticated session.` See `SKILL.md` § "Threat enumeration".
-> **AV / PR / AC**: CVSS 3.1 intrinsic exposure. AV `N/A/L/P`, PR `N/L/H`, AC `L/H`. Definitions: `references/risk-rating.md` § "Default scheme".
-> **Impact**: comma-separated subset of `C` / `I` / `A` (at least one). Safety hazards cross-referenced as `H-#` in the `Element` cell — physical-harm severity lives in the STPA section (`references/stpa.md`), not on the row.
-> **Escalation columns** (insert between `Threat` and `AV` when warranted): **CAPEC + CWE** — pick the CAPEC, then cite the one primary Base-level CWE from its Related Weaknesses that the threat exploits; CAPEC abstraction level by SDLC stage (Meta / Standard / Detailed), how to pick the CWE, and the closest-pattern fallback for domain protocols in `references/capec.md`. **Persona** — symbolic_name from the Threat personas table above (e.g. `external-anonymous`). **Event** — short verb-phrase summary (e.g. *"session takeover"*). **Source** — one or more of `adversary / human_error / failure / events_beyond_org_control`.
+> **Vector**: full CVSS 3.1 base vector string (or 4.0 if the team scores in 4.0). Per-metric definitions: `references/risk-rating.md` § "CVSS 3.1 base vector". Safety hazards cross-referenced as `H-#` in the `Element` cell — physical-harm severity lives in the STPA section (`references/stpa.md`), not in the vector.
+> **Score**: populated by `python3 scripts/cvss-calc.py --batch <tm-bom>.json --write` after enumeration is complete. Do not hand-compute. The script also fills `risks[].likelihood / impact / level / score` in the TM-BOM.
+> **Escalation columns** (insert between `Threat` and `Vector` when warranted): **CAPEC + CWE** — pick the CAPEC, then cite the one primary Base-level CWE from its Related Weaknesses that the threat exploits; CAPEC abstraction level by SDLC stage (Meta / Standard / Detailed), how to pick the CWE, and the closest-pattern fallback for domain protocols in `references/capec.md`. **Persona** — symbolic_name from the Threat personas table above (e.g. `external-anonymous`). **Event** — short verb-phrase summary (e.g. *"session takeover"*). **Source** — one or more of `adversary / human_error / failure / events_beyond_org_control`.
 
 #### 2.1.b Supplementary entry-point pass (add when warranted)
 
@@ -193,23 +193,23 @@ flowchart LR
 
 **Pass type**: <data-centric / asset-centric / user-needs-centric / process-centric / code-centric>
 
-| ID | Location / Asset / Need / Process | Category | Threat / Vector | AV | PR | AC | Impact |
-|----|-----------------------------------|----------|-----------------|----|----|----|--------|
-| V1 |                                   |          |                 |    |    |    |        |
-| V2 |                                   |          |                 |    |    |    |        |
+| ID | Location / Asset / Need / Process | Category | Threat / Description | Vector | Score |
+|----|-----------------------------------|----------|----------------------|--------|-------|
+| V1 |                                   |          |                      |        |       |
+| V2 |                                   |          |                      |        |       |
 
-> Use the same table shape as §2.1.a (escalation columns inserted between `Threat / Vector` and `AV` when warranted); `Threat / Vector` uses the same `**Title**: description.` format.
+> Use the same table shape as §2.1.a (escalation columns inserted between `Threat / Description` and `Vector` when warranted); `Threat / Description` uses the same `**Title**: description.` format.
 > Cross-reference to flow-centric IDs where the same finding surfaced there: `V3 ↔ T7` (don't duplicate; cross-reference).
 
 #### 2.1.c Privacy / AI-specific pass (only if applicable)
 
 > Add LINDDUN if PII/PHI is in scope (Linking / Identifying / Non-repudiation / Detecting / Data disclosure / Unawareness / Non-compliance). Add an AI/ML threat list if ML components are present (prompt injection, model extraction, training-data poisoning, adversarial examples — see OWASP LLM Top 10 / OWASP ML Security Top 10). Delete this subsection if neither applies. Use `PR` prefix to keep these IDs distinct from DFD process labels (`P1`, `P2` …).
 
-| ID | Element / Data | Category | Threat | AV | PR | AC | Impact |
-|----|----------------|----------|--------|----|----|----|--------|
-| PR1 |               |          |        |    |    |    |        |
+| ID | Element / Data | Category | Threat | Vector | Score |
+|----|----------------|----------|--------|--------|-------|
+| PR1 |               |          |        |        |       |
 
-> Use the same table shape as §2.1.a (escalation columns inserted between `Threat` and `AV` when warranted).
+> Use the same table shape as §2.1.a (escalation columns inserted between `Threat` and `Vector` when warranted).
 
 #### 2.1.d Threat tree(s) for top 1–2 highest-value threats (optional)
 
@@ -244,8 +244,9 @@ flowchart TD
 
 ### Mitigation table — single prioritized list across present strata
 
-> Sort top-to-bottom by exposure (AV:N > A > L > P, then PR:N > L > H, then AC:L > H), then by Impact-set size (`{C,I,A}` > 2-hits > 1-hit), then by STPA-hazard linkage. CAPEC / CWE are in the §2.1 row — `Cross-refs` here is for ATT&CK / sector advisories not already in §2.1.
+> Sort top-to-bottom by base CVSS score (descending) from the §2 `Score` column; tiebreak by STPA-hazard linkage. CAPEC / CWE are in the §2.1 row — `Cross-refs` here is for ATT&CK / sector advisories not already in §2.1.
 > **Control cell takes a layered stack**, typically 2–6 controls per Mitigate row, ordered **Protect first** then Detect / Respond / Recover. Each control names the actual mechanism (built-in preferred over custom code), the cryptographic suite when applicable (not the class), and is tagged inline with its CSF function and — optionally — its NIST SP 800-53 r5 family. A single-control row on a high-impact threat is a finding. See `SKILL.md` § "Mitigations and Q4" and `references/stride-prompts.md` § "Choosing the right primitive".
+> **Environmental / residual scoring lives in workflow B** (`references/risk-registry.md`) — *not* in this table. This table is the design-time mitigation plan; the registry is the deployment-time residual-risk record.
 
 | Threat ID(s) | Cross-refs (ATT&CK / D3FEND / sector) | Response | Control / mitigation | Status | Priority | Owner |
 |--------------|----------------------------------------|----------|----------------------|--------|----------|-------|
@@ -253,7 +254,7 @@ flowchart TD
 | T2           |                                        | Accept   | (rationale — no control row in TM-BOM) | — | — |       |
 
 > **Status** populates the TM-BOM's `controls[].status`: `assumed / active / suggested / under_review / approved / scheduled / retired / wont_do`. Default for new mitigations: `suggested`. Already deployed → `active`.
-> **Priority** populates `controls[].priority`: `none / low / medium / high / critical`. Derived from the §3 sort position + the row's `level` once translated (`references/risk-rating.md` § "Translation to TM-BOM enums"): `level: critical` → `critical`; `very_high` / `high` → `high`; `medium` → `medium`; `low` / `very_low` → `low` / `none`.
+> **Priority** populates `controls[].priority`: `none / low / medium / high / critical`. Derived from the row's `level` (which itself comes from the base CVSS score per `references/risk-rating.md` § "Translation to TM-BOM `risks[]` enums"): `level: critical` → `critical`; `very_high` / `high` → `high`; `medium` → `medium`; `low` / `very_low` → `low` / `none`.
 > The skill's response (`Mitigate / Eliminate / Transfer / Accept`) is captured in the TM-BOM via the top-level `extensions["threat-modeler.tmskill/response-by-control"]`; `Accept` rows don't get a `controls[]` entry — log them in the Accept register below.
 
 ### Accept register
@@ -266,11 +267,12 @@ flowchart TD
 
 ### Risk register (TM-BOM `risks[]`; one row per threat or per cluster of cross-referenced threats)
 
-> Populates the TM-BOM's required `risks[]` array. Values are **derived** from the §2.1 row's `AV / PR / AC / Impact` — don't hand-pick them. Likelihood from `AV + PR + AC` points (`certain` = sum 9, `rare` = sum 3); Impact from CIA-hit count + `scope.tier` / STPA-hazard cross-ref; Score = `likelihood_index × impact_index` (each 1..5); Level from the combined band. Full derivation: `references/risk-rating.md` § "Translation to TM-BOM enums".
+> Populates the TM-BOM's required `risks[]` array. Values are **derived from the base CVSS vector** by `scripts/cvss-calc.py --batch <tm-bom>.json --write` — don't hand-pick them. Mapping table: `references/risk-rating.md` § "Translation to TM-BOM `risks[]` enums".
+> Environmental / residual scoring is **not** in this register — it lives in the separate risk registry (workflow B, `references/risk-registry.md`). This register is the design-time, base-only view; the registry is the deployment-time, environmental view.
 
 | symbolic_name | Threats | Likelihood | Impact | Score | Level | Impact description |
 |---|---|---|---|---|---|---|
-| risk-1 | t-1 | possible | major | 12 | high |  |
+| risk-1 | t-1 | likely | major | 23 | very_high |  |
 
 ### Derived security requirements
 
@@ -302,8 +304,8 @@ flowchart TD
 - [ ] Every applicable STRIDE category was walked at every applicable element
 - [ ] Every threat cell reads as `**Title**: description.` — a ≤6-word noun-phrase title, then a 1–2 sentence concrete description
 - [ ] Threats are cross-referenced across present strata, not duplicated
-- [ ] Every threat row carries `AV`, `PR`, `AC`, and `Impact` (CIA subset) — no missing values; if the escalation table is in use, `CAPEC` / `CWE` / `Persona` / `Event` / `Source` are populated too
-- [ ] All threats share one ID space; `AV / PR / AC / Impact` values come from the enums in `references/risk-rating.md` § "Default scheme"
+- [ ] Every threat row carries a full CVSS 3.1 (or 4.0) vector in the `Vector` column and a computed `Score` populated by `scripts/cvss-calc.py` — no hand-computed scores; if the escalation table is in use, `CAPEC` / `CWE` / `Persona` / `Event` / `Source` are populated too
+- [ ] All threats share one ID space; vector metric values come from the enums in `references/risk-rating.md` § "CVSS 3.1 base vector"
 - [ ] Every threat has a response (Mitigate / Eliminate / Transfer / Accept)
 - [ ] Every "Mitigate" decision has a concrete, testable control
 - [ ] Top risks have an owner identified

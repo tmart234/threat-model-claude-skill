@@ -96,7 +96,7 @@ A full worked state diagram (a device with operational modes, a fault path, and 
 
 ## Cross-references and §2 integration
 
-Threats discovered in a sequence or state diagram live in the same §2 threat table as DFD-discovered threats — one ID space, same `AV / PR / AC + CIA` enums. The diagram of origin is recorded in the row's *Element* column or footnoted (e.g. *"State `Running` (Figure 4 — device state machine)"*, *"Gateway → Service message in step 5 (Figure 3 — approval sequence)"*). Use the eight-column minimum-viable table shape for a low-stakes system and the escalation shape for a regulated / safety-critical one — see `SKILL.md` § "Threat enumeration".
+Threats discovered in a sequence or state diagram live in the same §2 threat table as DFD-discovered threats — one ID space, same CVSS 3.1 (or 4.0) vector format per row. The diagram of origin is recorded in the row's *Element* column or footnoted (e.g. *"State `Running` (Figure 4 — device state machine)"*, *"Gateway → Service message in step 5 (Figure 3 — approval sequence)"*). Use the six-column minimum-viable table shape for a low-stakes system and the escalation shape for a regulated / safety-critical one — see `SKILL.md` § "Threat enumeration".
 
 This is what the Manifesto's "Multiple representations" pattern looks like operationally: three diagrams (DFD + sequence + state), one threat table, one prioritized §3 list. The diagrams differ; the threats they surface live in one place.
 

@@ -269,13 +269,13 @@ What this diagram makes visible that the DFD doesn't:
 
 ### Sequence/state threats in the §2 table
 
-Threats discovered in a sequence or state diagram live in the same §2 threat table as DFD-discovered threats — one ID space, same `AV / PR / AC + CIA` enums. The diagram of origin is recorded in the row's *Element* column or footnoted. These rows use the escalation table shape (safety-critical medical devices); a low-stakes system uses the eight-column minimum-viable shape — see `SKILL.md` § "Threat enumeration":
+Threats discovered in a sequence or state diagram live in the same §2 threat table as DFD-discovered threats — one ID space, same CVSS 3.1 (or 4.0) vector format per row. The diagram of origin is recorded in the row's *Element* column or footnoted. These rows use the escalation table shape (safety-critical medical devices); a low-stakes system uses the six-column minimum-viable shape — see `SKILL.md` § "Threat enumeration":
 
-| ID | Element | STRIDE | Threat | CAPEC | CWE | … | AV | PR | AC | Impact |
-|----|---------|--------|--------|-------|-----|---|----|----|----|--------|
-| T7 | State `Dosing` (pump state machine) → H-2 | T | **Forced transition into Dosing**: An attacker forces a `SelfTest` → `Dosing` transition that bypasses the verified-order gate, starting an infusion that was never confirmed. | CAPEC-74 (Manipulating State) | CWE-372 | … | A | N | L | I, A |
-| T9 | State `ServiceMode` (pump state machine) | E | **Service-mode credential abuse**: An attacker uses static or shared field-engineer credentials to enter service mode, the device's privilege-elevation path. | CAPEC-560 (Use of Known Domain Credentials) | CWE-798 | … | L | L | L | C, I, A |
-| T3 | EHR → Pump message in step 5 (medication-administration sequence) → H-2 | T | **Forged pharmacist-verified flag**: An attacker injects or replays the order-pull message to forge a "pharmacist verified" claim the pump trusts. | CAPEC-272 (Protocol Manipulation) | CWE-345 | … | A | N | L | I |
+| ID | Element | STRIDE | Threat | CAPEC | CWE | … | Vector | Score |
+|----|---------|--------|--------|-------|-----|---|--------|-------|
+| T7 | State `Dosing` (pump state machine) → H-2 | T | **Forced transition into Dosing**: An attacker forces a `SelfTest` → `Dosing` transition that bypasses the verified-order gate, starting an infusion that was never confirmed. | CAPEC-74 (Manipulating State) | CWE-372 | … | CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H | 8.1 |
+| T9 | State `ServiceMode` (pump state machine) | E | **Service-mode credential abuse**: An attacker uses static or shared field-engineer credentials to enter service mode, the device's privilege-elevation path. | CAPEC-560 (Use of Known Domain Credentials) | CWE-798 | … | CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H | 7.8 |
+| T3 | EHR → Pump message in step 5 (medication-administration sequence) → H-2 | T | **Forged pharmacist-verified flag**: An attacker injects or replays the order-pull message to forge a "pharmacist verified" claim the pump trusts. | CAPEC-272 (Protocol Manipulation) | CWE-345 | … | CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N | 6.5 |
 
 This is what the Manifesto's "Multiple representations" pattern looks like operationally: three diagrams (DFD + sequence + state), one threat table, one prioritized §3 list.
 
