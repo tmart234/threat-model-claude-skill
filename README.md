@@ -6,11 +6,15 @@ See `SKILL.md` for the full skill body, `references/` for on-demand methodology 
 
 ## Methodology lineage and outputs
 
-The diagram below shows the published sources the skill composes (threat enumeration, safety analysis, risk scoring, hybrid framing, attack catalogs, compliance), and the artifacts it ships across the skill's two workflows. **Workflow A** produces a single markdown threat-model report (structured by Shostack's Four Question Framework) with **base CVSS vectors per threat** and an optional OWASP TML TM-BOM JSON companion. **Workflow B**, invoked separately after the threat model is locked, runs a deployment-context interview and emits a standalone **risk registry** (markdown + JSON) carrying environmental CVSS scoring, implemented-control inventory, and residual-acceptance decisions — re-runnable per deployment without modifying the threat model.
+The two diagrams below show the published sources each workflow composes and the artifacts each ships. Both are oriented around the **`SKILL.md`** entry point: inputs (methodologies, catalogs, scripts) feed in on the left, the skill pass sits in the middle, outputs flow out on the right.
+
+**Workflow A** produces a single markdown threat-model report (structured by Shostack's Four Question Framework) with **base CVSS vectors per threat** and an optional OWASP TML TM-BOM JSON companion. **Workflow B**, invoked separately after the threat model is locked, runs a deployment-context interview and emits a standalone **risk registry** (markdown + JSON) carrying environmental CVSS scoring, implemented-control inventory, and residual-acceptance decisions — re-runnable per deployment without modifying the threat model.
+
+### Workflow A — threat model report + TM-BOM
 
 ```mermaid
 flowchart LR
-    %% ============== 1. THREAT ENUMERATION ==============
+    %% ============== INPUTS ==============
     subgraph TE["🛡️ Threat enumeration<br/>(the per-element lenses)"]
         direction TB
         Shostack["📕 <b>Shostack (2014)</b><br/><i>Threat Modeling: Designing for Security</i> (Wiley)<br/>— defines DFD3 + STRIDE-Per-Element +<br/>the Four Question Framework"]
@@ -18,7 +22,6 @@ flowchart LR
         LINDDUN["<b>LINDDUN</b> (linddun.org)<br/>— STRIDE's equivalent for privacy threats"]
     end
 
-    %% ============== 2. SAFETY ANALYSIS ==============
     subgraph Safety["🚨 Safety analysis<br/>(loaded when worst case is physical harm)"]
         direction TB
 
@@ -35,8 +38,7 @@ flowchart LR
         SafetyStd["<b>IEC 61508 · 62304 · 81001-5-1 · ISO 26262</b><br/>— sector functional-safety standards"]
     end
 
-    %% ============== 3a. RISK SCORING — WORKFLOW A (base / intrinsic) ==============
-    subgraph RiskA["📊 Risk analysis &amp; base scoring — <b>workflow A</b><br/>(threat-model report + TM-BOM)"]
+    subgraph RiskA["📊 Risk analysis &amp; base scoring"]
         direction TB
         NIST154["<b>NIST SP 800-154 Draft</b> Souppaya &amp; Scarfone (2016)<br/>— data-centric threat modeling workflow"]
         PASTA["<b>UcedaVelez &amp; Morana (2015)</b><br/><i>Risk Centric TM: PASTA</i> (Wiley)<br/>— business-impact risk framing"]
@@ -46,16 +48,6 @@ flowchart LR
         TML["<b>OWASP Threat Model Library</b> JSON schema v1.0.2<br/>— output contract (CycloneDX TM-BOM aligned)"]
     end
 
-    %% ============== 3b. RISK SCORING — WORKFLOW B (environmental / residual) ==============
-    subgraph RiskBSrc["♻️ Environmental scoring + residual decisions — <b>workflow B</b><br/>(separate risk-registry artifact, re-runnable per deployment)"]
-        direction TB
-        CVSSEnv["<b>CVSS 3.1 environmental group</b> (FIRST.org §4 / §7)<br/>— MAV / MAC / MPR / MUI / MS / MC / MI / MA<br/>+ CR / IR / AR data-sensitivity weights"]
-        NIST80030["<b>NIST SP 800-30 r1</b><br/>— risk-assessment vocabulary +<br/>threat-source taxonomy"]
-        ISO27005["<b>ISO 27005</b><br/>— residual-risk framing +<br/>acceptance criteria"]
-        MITREPB["<b>MITRE Threat Modeling Playbook §2.5</b><br/>— silent-transference / silent-acceptance<br/>anti-patterns"]
-    end
-
-    %% ============== 4. HYBRID FRAMING ==============
     subgraph Framing["🧩 Hybrid framing &amp; community guidance"]
         direction TB
         Tatam["<b>Tatam et al. (2021)</b> Heliyon 7<br/>— literature review: no single method covers all APTs;<br/>mature programs layer methods"]
@@ -64,7 +56,6 @@ flowchart LR
         MDIC["<b>MDIC / MITRE Playbook for Threat</b><br/><b>Modeling Medical Devices</b><br/>— Figure 16 joint TIR57 / ISO 14971 workflow"]
     end
 
-    %% ============== 5. ATTACK CATALOGS ==============
     subgraph Catalogs["🎯 Attack &amp; weakness catalogs (cited per threat)"]
         direction TB
         MITRECat["<b>MITRE ATT&amp;CK · CAPEC · CWE · D3FEND</b><br/>— techniques, attack patterns,<br/>weaknesses, defensive countermeasures"]
@@ -72,7 +63,6 @@ flowchart LR
         OWASPTop["<b>OWASP LLM Top 10 · ML Security Top 10</b><br/>— AI-specific threat lists"]
     end
 
-    %% ============== 6. COMPLIANCE ==============
     subgraph Compliance["⚖️ Compliance, sector regulations &amp; protocols"]
         direction TB
         NIST["<b>NIST CSF · AI RMF · SP 800-53r5</b><br/>— control families, P/D/R/R tags, AI governance"]
@@ -81,9 +71,9 @@ flowchart LR
     end
 
     Mermaid["📐 <b>Mermaid</b> (rendering only)<br/>— DFD / sequence / state diagrams"]
-    CVSSCalc["🧮 <b>scripts/cvss-calc.py</b><br/>— deterministic CVSS 3.x / 4.0 scoring<br/>(thin wrapper around the `cvss` PyPI library);<br/>both workflows call it (no hand-arithmetic)"]
+    CVSSCalc["🧮 <b>scripts/cvss-calc.py</b><br/>— deterministic CVSS 3.x / 4.0 base scoring<br/>(thin wrapper around the `cvss` PyPI library)"]
 
-    %% ============== SKILL (workflow A) ==============
+    %% ============== SKILL ==============
     Skill[["⚙️ <b>threat-modeler skill — workflow A pass</b><br/>SKILL.md · references/ ·<br/>industries/ · assets/"]]
 
     TE         ==> Skill
@@ -95,35 +85,21 @@ flowchart LR
     Mermaid    ==> Skill
     CVSSCalc   ==> Skill
 
-    %% ============== OUTPUTS — WORKFLOW A ==============
+    %% ============== OUTPUTS ==============
     subgraph Outputs["📤 Workflow A outputs — structured by Shostack's Four Questions<br/>(base / intrinsic scoring only — no environmental scoring)"]
         direction TB
         Report["📑 <b>Threat model report</b> — single markdown file (always shipped)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q1 · What are we working on?</b><br/>§1 scope · assumptions register (ASM#) · asset table (AS#)<br/>DFD with trust-boundary subgraphs ·<br/>technology / environment / ownership per zone<br/>Optional: sequence / state diagrams · data-of-interest block<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q2 · What can go wrong?</b><br/>§2.1.a flow-centric STRIDE-Per-Element (always)<br/>§2.1.b supplementary entry-point pass — data / asset /<br/>user-needs / process / code-centric (when warranted)<br/>§2.1.c LINDDUN privacy + AI/ML threat list (when applicable)<br/>§2.1.d threat trees for top 1–2 highest-value threats<br/>§2.2 operational — ATT&amp;CK / kill-chain / CVE / detection (when used)<br/>§2.3 strategic — sector / regulator / named-adversary (when used)<br/>Each row carries a full <b>CVSS 3.1 base vector</b>; score from cvss-calc.py<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q3 · What are we going to do about it?</b><br/>§3 single prioritized mitigation table across present strata<br/>Sorted by base CVSS score (STPA hazard linkage as tiebreak)<br/>Per threat: Mitigate / Eliminate / Transfer / Accept<br/>Layered Protect → Detect → Respond → Recover control stacks<br/>Derived security requirements (SR-###) with verification activity<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q4 · Did we do a good enough job?</b><br/>§4 model/reality conformance · every threat has a response ·<br/>every present section populated<br/>Open questions · next-review trigger · changelog<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Conditional overlays:</b><br/>+ STPA losses / hazards / constraints in §1 and<br/>hazard scenarios cross-referenced (H-#) from §2 threats —<br/>when worst case is physical harm<br/>+ medical §1 context fields (device class, intended use,<br/>invasiveness, user roles) + §2.3 sector framing —<br/>when medical industry pack loads"]
-        TMBOM["📦 <b>TM-BOM JSON</b> — optional separate file<br/>OWASP TML v1.0.2 schema<br/>base CVSS vector per threat in extensions[]<br/>risks[] enums populated by cvss-calc.py --batch --write<br/>(for tracker / pipeline import)"]
+        TMBOM["📦 <b>TM-BOM JSON</b> — optional separate file<br/>OWASP TML v1.0.2 schema<br/>base CVSS vector per threat in extensions[]<br/>risks[] enums populated by cvss-calc.py --batch --write<br/>(for tracker / pipeline import;<br/>also the required input handoff to workflow B)"]
     end
 
     Skill ==> Report
     Skill -.-> TMBOM
-
-    %% ============== WORKFLOW B PASS (downstream, separate invocation) ==============
-    WFB[["⚙️ <b>threat-modeler skill — workflow B pass</b><br/>references/risk-registry.md<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Invoked <i>after</i> workflow A is locked, on user request<br/>(&quot;score this for our prod environment&quot;)<br/>Required deployment-context interview:<br/>· <b>ENV# register</b> — topology, exposure, auth front-ends, data class<br/>· <b>Implemented-control inventory</b> — every SR-### with maturity + evidence<br/>· <b>Acceptability bar</b> — residual-score threshold per stakeholder<br/>Derives CVSS environmental modifiers per threat;<br/>cvss-calc.py --batch --write computes residual scores"]]
-
-    TMBOM    ==> WFB
-    Report   -.-> WFB
-    RiskBSrc ==> WFB
-    CVSSCalc ==> WFB
-
-    %% ============== OUTPUT — WORKFLOW B ==============
-    Registry["📑 <b>Risk registry</b> — separate artifact, markdown + JSON<br/>(assets/risk-registry-template.md · assets/risk-registry.schema.json)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Header: deployment context · acceptability bar ·<br/>link to threat-model report version + TM-BOM content hash<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Per threat: base vector + score · <b>environmental vector + score</b> ·<br/>implemented_controls (SR-### IDs at deployed/verified maturity) ·<br/>residual_rationale (named modifier shifts + ENV# / SR-### drivers) ·<br/>response (Mitigate / Eliminate / Transfer / Accept on residual risk) ·<br/>decision (decision-maker name + role + date for Accept rows) ·<br/>next_review_trigger<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Re-runnable per deployment without re-doing the threat model<br/>(cloud vs. on-prem vs. air-gapped re-scores against same TM-BOM)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Conditional overlay:</b><br/>+ medical: ISO 14971 / AAMI TIR57 <code>severity × P1 × P2</code> column<br/>(P2 = deployment-time control-loop barriers) — when medical pack loads"]
-
-    WFB ==> Registry
 
     %% ============== STYLING ==============
     classDef te    fill:#dbeafe,stroke:#1d4ed8,stroke-width:1px,color:#000
     classDef saf   fill:#fee2e2,stroke:#b91c1c,stroke-width:1px,color:#000
     classDef stpa  fill:#fecaca,stroke:#991b1b,stroke-width:2px,color:#000
     classDef risk  fill:#ede9fe,stroke:#6d28d9,stroke-width:1px,color:#000
-    classDef riskB fill:#e0e7ff,stroke:#4338ca,stroke-width:1px,color:#000
     classDef fram  fill:#fef3c7,stroke:#a16207,stroke-width:1px,color:#000
     classDef cat   fill:#fce7f3,stroke:#be185d,stroke-width:1px,color:#000
     classDef comp  fill:#fef9c3,stroke:#854d0e,stroke-width:1px,color:#000
@@ -136,14 +112,77 @@ flowchart LR
     class ISO14971,SafetyStd saf
     class Leveson,YoungLev,SafeSec,Thomas,Khalil stpa
     class NIST154,PASTA,Stellios,CVSSBase,OWASPRR,TML risk
-    class CVSSEnv,NIST80030,ISO27005,MITREPB riskB
     class Tatam,Manifesto,OWASPPB,MDIC fram
     class MITRECat,KillChain,OWASPTop cat
     class NIST,Regs,Protocols comp
     class Mermaid,CVSSCalc tool
-    class Skill,WFB skill
-    class Report,Registry out
+    class Skill skill
+    class Report out
     class TMBOM optout
+```
+
+### Workflow B — risk registry (deployment-time residual scoring)
+
+```mermaid
+flowchart LR
+    %% ============== INPUTS FROM WORKFLOW A ==============
+    subgraph FromA["📥 Handoff from workflow A<br/>(must exist before workflow B runs)"]
+        direction TB
+        TMBOMin["📦 <b>TM-BOM JSON</b> (required input)<br/>OWASP TML v1.0.2 — per-threat base vectors,<br/>SR-### IDs, DFD elements, trust boundaries"]
+        ReportRef["📑 <b>Threat model report</b> (reference)<br/>version + content hash recorded in registry header;<br/>not modified by workflow B"]
+    end
+
+    %% ============== METHODOLOGY INPUTS ==============
+    subgraph RiskBSrc["♻️ Environmental scoring + residual decisions"]
+        direction TB
+        CVSSEnv["<b>CVSS 3.1 environmental group</b> (FIRST.org §4 / §7)<br/>— MAV / MAC / MPR / MUI / MS / MC / MI / MA<br/>+ CR / IR / AR data-sensitivity weights"]
+        NIST80030["<b>NIST SP 800-30 r1</b><br/>— risk-assessment vocabulary +<br/>threat-source taxonomy"]
+        ISO27005["<b>ISO 27005</b><br/>— residual-risk framing +<br/>acceptance criteria"]
+        MITREPB["<b>MITRE Threat Modeling Playbook §2.5</b><br/>— silent-transference / silent-acceptance<br/>anti-patterns"]
+    end
+
+    %% ============== DEPLOYMENT INTERVIEW ==============
+    subgraph Interview["🗣️ Required deployment-context interview<br/>(elicited at invocation; no defaults)"]
+        direction TB
+        ENV["<b>ENV# register</b><br/>— topology, exposure, auth front-ends,<br/>data classification per zone"]
+        Ctrls["<b>Implemented-control inventory</b><br/>— every SR-### with maturity + evidence<br/>(designed / implemented / verified / operating)"]
+        Bar["<b>Acceptability bar</b><br/>— residual-score threshold per stakeholder<br/>(who can accept what, up to which score)"]
+    end
+
+    CVSSCalcB["🧮 <b>scripts/cvss-calc.py</b><br/>— deterministic environmental + residual scoring<br/>(`--batch --write` mutates TM-BOM-shaped JSON in place)"]
+
+    %% ============== SKILL ==============
+    WFB[["⚙️ <b>threat-modeler skill — workflow B pass</b><br/>SKILL.md · references/risk-registry.md ·<br/>assets/risk-registry-template.md ·<br/>assets/risk-registry.schema.json<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Invoked <i>after</i> workflow A is locked, on user request<br/>(&quot;score this for our prod environment&quot;).<br/>Derives CVSS environmental modifiers per threat from<br/>ENV# / SR-### / acceptability bar;<br/>delegates arithmetic to cvss-calc.py"]]
+
+    TMBOMin   ==> WFB
+    ReportRef -.-> WFB
+    RiskBSrc  ==> WFB
+    ENV       ==> WFB
+    Ctrls     ==> WFB
+    Bar       ==> WFB
+    CVSSCalcB ==> WFB
+
+    %% ============== OUTPUT ==============
+    Registry["📑 <b>Risk registry</b> — separate artifact, markdown + JSON<br/>(assets/risk-registry-template.md · assets/risk-registry.schema.json)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Header: deployment context · acceptability bar ·<br/>link to threat-model report version + TM-BOM content hash<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Per threat: base vector + score · <b>environmental vector + score</b> ·<br/>implemented_controls (SR-### IDs at deployed/verified maturity) ·<br/>residual_rationale (named modifier shifts + ENV# / SR-### drivers) ·<br/>response (Mitigate / Eliminate / Transfer / Accept on residual risk) ·<br/>decision (decision-maker name + role + date for Accept rows) ·<br/>next_review_trigger<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/>Re-runnable per deployment without re-doing the threat model<br/>(cloud vs. on-prem vs. air-gapped re-scores against same TM-BOM)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Conditional overlay:</b><br/>+ medical: ISO 14971 / AAMI TIR57 <code>severity × P1 × P2</code> column<br/>(P2 = deployment-time control-loop barriers) — when medical pack loads"]
+
+    WFB ==> Registry
+
+    %% ============== STYLING ==============
+    classDef optout   fill:#ecfeff,stroke:#0891b2,stroke-width:1.5px,stroke-dasharray:6 4,color:#000
+    classDef riskB    fill:#e0e7ff,stroke:#4338ca,stroke-width:1px,color:#000
+    classDef interview fill:#fef3c7,stroke:#a16207,stroke-width:1px,color:#000
+    classDef tool     fill:#f5f5f4,stroke:#57534e,stroke-width:1px,color:#000
+    classDef skill    fill:#d1fae5,stroke:#047857,stroke-width:2.5px,color:#000
+    classDef out      fill:#cffafe,stroke:#0e7490,stroke-width:1.5px,color:#000
+    classDef inA      fill:#cffafe,stroke:#0e7490,stroke-width:1.5px,color:#000
+
+    class TMBOMin optout
+    class ReportRef inA
+    class CVSSEnv,NIST80030,ISO27005,MITREPB riskB
+    class ENV,Ctrls,Bar interview
+    class CVSSCalcB tool
+    class WFB skill
+    class Registry out
 ```
 
 ## Intended use
