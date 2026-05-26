@@ -1,7 +1,7 @@
 # Centric methods — choosing the entry point
 
 > **Last verified**: 2026-05. The entry-point taxonomy is stable across the Shostack 2014 / Manifesto 2020 frame; re-confirm with the Threat Modeling Manifesto site before citing the "Multiple representations" pattern verbatim.
-> **Sources paraphrased**: Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014) — Chapter 2 framing of asset / attacker / software focus and the asset-centric / attacker-centric critiques (paraphrase only; substantive direct quotes require Wiley/Shostack attribution); Threat Modeling Manifesto 2020 (CC-BY 4.0); NIST SP 800-154 Draft 2016 (US public domain — see data-centric.md for full attribution).
+> **Sources paraphrased**: Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014) — Chapter 2 framing of asset / attacker / software focus and the asset-centric / attacker-centric critiques (paraphrase only; substantive direct quotes require Wiley/Shostack attribution); Threat Modeling Manifesto 2020 (CC-BY 4.0); NIST SP 800-154 Draft 2016 (US public domain — see data-centric.md for full attribution); Tatam, Shanmugam, Azam & Kannoorpatti, *A review of threat modelling approaches for APT-style attacks*, Heliyon 7 (2021, CC-BY 4.0) — for the attacker-centric APT-style toolkit; MITRE ATT&CK incl. Groups index (CC-BY-4.0); Pols, *The Unified Kill Chain* (2017, public — paraphrase).
 
 > **Related**: ← `SKILL.md` • `methodologies.md` (categorization-lens choices: STRIDE / LINDDUN / PASTA / **STPA** …) • `data-centric.md` (data-centric workflow deep-dive) • `stpa.md` (safety+security joint hazard analysis — runs as a supplement to flow-centric + STRIDE, not an entry point) • `stride-prompts.md` (STRIDE-as-generation prompts).
 
@@ -127,7 +127,7 @@ This is why code-centric review is a validation layer, not a generation method (
 
 **Use when**: the system has rich business logic, multiple user roles, or workflow complexity. Especially valuable for clinical software, multi-tenant SaaS, and anything with delegation or approval flows.
 
-### Attacker-centric (persona non grata, attack trees)
+### Attacker-centric (persona non grata, attack trees, intel-driven APT modeling)
 
 **Start by**: characterize the attacker's capabilities (e.g. APT28, an insider, a script kiddie). From their TTPs, enumerate possible attacks against your system.
 
@@ -140,9 +140,19 @@ This is why code-centric review is a validation layer, not a generation method (
 - Tends to overweight the named adversary and miss everyone else.
 - Models the *attacker's* perspective rather than your system's threat surface.
 
-**Use when**: your environment is one with named, characterized adversaries — government / classified work, nation-state-target finance, defense contractors. For attack trees specifically (a common attacker-centric tool) — when to reach for one, and the position on attack trees in medical-device work — see `methodologies.md` § Attack trees.
+**Use when**: your environment is one with named, characterized adversaries — government / classified work, nation-state-target finance, defense contractors, healthcare during active APT campaigns, energy / ICS where state actors are credible. For attack trees specifically (a common attacker-centric tool) — when to reach for one, and the position on attack trees in medical-device work — see `methodologies.md` § Attack trees.
 
 **Shostack's critique** (Ch. 2): even with detailed attacker personas, "attacker lists or even personas are not enough structure for most people to figure out what those people will do. Engineers may subconsciously project their own biases or approaches into what an attacker might do." Talking about human attackers can be useful for making threats feel concrete to non-security stakeholders ("a spy might do X") — but that's a *communication* benefit, not a methodological one, and it can backfire if it leads to "no one would ever do that" dismissals. Shostack recommends against attacker-centric modeling as the primary approach.
+
+**When you do reach for it anyway — the intel-driven toolkit (Tatam et al., 2021).** When the system *is* a credible APT target and sector CTI gives you named adversaries to work with, attacker-centric is the right framing and the §1 personas table is the spine. Do it with the modern toolkit rather than free-text adversary descriptions:
+
+- **Bind personas to ATT&CK Groups (`G####`).** Every named-adversary persona carries one or more canonical `G####` IDs (APT29 = `G0016`, FIN7 = `G0046`, Volt Typhoon = `G1017`, etc.). Persona-to-group is many-to-one — a single `external-targeted-apt` persona can carry multiple `G####` IDs; don't fragment personas per alias. The ATT&CK Groups index lists ~150+ groups with hundreds of aliases — let the source ISAC / national CERT / vendor CTI feed pick the canonical `G####` rather than naming aliases ad hoc. This is the binding that makes "sector is targeted" an evidenced statement: each `G####` page lists the techniques the group has actually used, and those techniques feed directly into the operational stratum (§2.2) without re-enumeration.
+- **Calibrate via TLP:CLEAR / TLP:GREEN memos (TLP 2.0).** Public sector ISAC memos (H-ISAC for medical, FS-ISAC for finance, E-ISAC for energy, MS-ISAC for state/local, Auto-ISAC, etc.) and national CERT advisories (CISA, NCSC-UK, BSI, ACSC, JPCERT) are the calibration source for *which* `G####` groups currently target the sector. Pin the persona-to-group list to current memos, not to historical examples.
+- **Model multi-stage, non-linear attacks with the Unified Kill Chain (Pols, 2017).** APT operations are not single forward passes through the Lockheed Martin 7-stage chain. Pols's 18-phase Unified Kill Chain synthesizes the Cyber Kill Chain with ATT&CK, adds internal-network phases (pivoting, discovery, privilege escalation, lateral movement, persistence), and is explicitly designed for **multi-stage, non-linear** attacks. Prefer it over the 7-stage chain for APT-style modeling; keep the 7-stage chain for executive summaries.
+- **Accept backtracking as a first-class behavior.** Tatam et al. (2021) emphasize a finding the 7-stage chain obscures: APT operators **pivot back to prior stages when blocked** (re-reconnaissance after a failed exploit, switching delivery vector after detection, re-weaponizing for a different target inside the perimeter). Map a single threat to *multiple* stages when warranted, and use a threat tree (§2.1.d) over a linear stage-list when the attack has plausible alternate branches. The Unified Kill Chain accommodates this directly; the 7-stage chain does not.
+- **CVSS exploitability subvectors still encode capability.** Skill / access / authentication-required are already in the CVV — re-running the prune on a single attack tree with different CVV thresholds gives you per-persona views without fragmenting the tree per attacker (see `methodologies.md` § Attack trees, "Adversary → CVSS mapping").
+
+Bottom line on attacker-centric vs Shostack's critique: don't default to attacker-centric *as the primary entry point* (Shostack is right that engineers project), but when the system warrants it, run flow-centric + STRIDE as the spine *and* run an attacker-centric pass with the toolkit above. The two layers cross-reference: STRIDE finds the surface, the named adversary tells you which surface they actually hit.
 
 ### Code-centric (validation only)
 
