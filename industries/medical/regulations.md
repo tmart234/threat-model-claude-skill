@@ -60,11 +60,13 @@ When a submission lead asks "where is the threat model in our cybersecurity sect
 
 IEC 81001-5-1 is the medical-device profile of IEC 62443-4-1. It is structured as a set of lifecycle-activity clauses; each clause is a process gate the manufacturer's quality system must demonstrate. The threat-model artifact is one output of several of those gates — name the clauses in §1 prose so an 81001-5-1 auditor can resolve them. (For an organization already certified to IEC 62443-4-1, the same evidence usually satisfies both with audit-trail labeling adjustments — see § "IEC 62443-4-1" below.)
 
+Regulatory status by jurisdiction (re-verify before relying on it in a submission): **US** — FDA-recognized as a consensus standard and one of the framework options for the SPDF (the other being JSP2; 81001-5-1 is the international option). **EU** — not formally harmonized, but notified bodies (German ones in particular) reference it in their checklists alongside MDCG 2019-16 and treat it as state-of-the-art, so threat modeling is expected on the strength of 81001-5-1 even where MDCG doesn't explicitly require it. **Japan** — PMDA put 81001-5-1 conformance into the essential principles effective 1 April 2024; every device actively sold in Japan needs documentation in its product file showing conformance to the full standard or to the Annex F subset, regardless of submission gateway (see § "Annex F" below).
+
 | IEC 81001-5-1 clause (lifecycle activity) | Threat-model artifact location |
 |---|---|
 | Clause 4 — Management (security expertise, configuration of activities) | §1 ownership notes (Round 1.5); §4 changelog identifies the security-trained authors |
 | Clause 5.2 — Security requirements (planning / requirements analysis) | §1 system description + §1 personas + early `SR-###` requirements; the DFD scopes them |
-| Clause 5.3 — Security by design (secure design, threat modeling) | §2.1 (the threat model itself) + the architectural-decision register implicit in §1 assumptions (`ASM#`) |
+| Clause 5.3 — Security by design (secure design, threat modeling; architecture views must include **trust-boundary diagrams and data flows**, not just generic software architecture) | §2.1 (the threat model itself) + the DFD with trust zones (`references/dfd-mermaid.md`) + the architectural-decision register implicit in §1 assumptions (`ASM#`) |
 | Clause 5.4 — Secure implementation | Out of scope for the skill (implementation activity); §3 derived requirements drive it |
 | Clause 5.5 — Security verification / validation | Out of scope for the skill; §3 derived requirements drive the test plan |
 | Clause 5.6 — Secure release | §4 changelog (security-relevant deltas at release); §1 release metadata |
@@ -74,6 +76,10 @@ IEC 81001-5-1 is the medical-device profile of IEC 62443-4-1. It is structured a
 | Clause 9 — Problem resolution (security-incident handling) | §4 next-review trigger; vulnerability-disclosure intake re-enters at §1 |
 
 The "joint with IEC 62304" framing — 62304 carries safety, 81001-5-1 layers security over it — is what aligns the security-risk-management clause (7) with the device's ISO 14971 safety file. The cross-reference happens through `severity × P1 × P2`; see `risk-rating.md`.
+
+### Annex F — transitional / legacy software
+
+Annex F is the path for software released **before** 81001-5-1 took effect that now needs to claim conformance (most commonly: a device already on the market entering a jurisdiction that newly requires 81001-5-1, e.g. Japan after April 2024). Two options: (a) redevelop the lifecycle evidence to meet the full standard, or (b) meet the reduced subset in F.2–F.4. Record the choice — and which subset clauses are satisfied how — in §1 prose, and cite the conformance route in §4 changelog at the release the Annex F claim covers. New development should not invoke Annex F; it is a transitional accommodation, not a permanent reduced bar.
 
 ## IEC 62304:2006/AMD1:2015 — software safety classification
 
@@ -216,7 +222,7 @@ State this composition explicitly in §1 prose of any multi-jurisdiction submiss
 This file loads whenever the medical pack loads — same trigger, no separate gate. Two edge cases worth naming:
 
 - **Not a medical device.** A consumer wellness app deliberately out of FDA / MDR scope per documented exemptions (a general-fitness step counter making no medical claim) doesn't load the pack at all; this file is moot. *Software in a Medical Device* (SiMD) is in scope and does load. If you're unsure whether the system meets the cyber-device or medical-device definition, walk the § 524B determination crosswalk above and the MDR Article 2 references — that determination is itself a §1 prose decision the threat model records.
-- **Regulated by a body not covered here.** FDA radiation-emitting product without a medical claim, or a non-US / non-EU jurisdiction (PMDA in Japan, NMPA in China, Health Canada under CMDR, ANVISA in Brazil, TGA in Australia). The pack still loads and this file's structure still applies — substitute the local regulator's clause set into the crosswalks. Several non-US regulators harmonize against IEC 81001-5-1, IEC 62304, and ISO 14971, so most of this file's per-standard sections still resolve cleanly; only the FDA / MDR / HIPAA jurisdiction-specific tables change.
+- **Regulated by a body not covered here.** FDA radiation-emitting product without a medical claim, or a non-US / non-EU jurisdiction (PMDA in Japan, NMPA in China, Health Canada under CMDR, ANVISA in Brazil, TGA in Australia). The pack still loads and this file's structure still applies — substitute the local regulator's clause set into the crosswalks. Several non-US regulators harmonize against IEC 81001-5-1, IEC 62304, and ISO 14971, so most of this file's per-standard sections still resolve cleanly; only the FDA / MDR / HIPAA jurisdiction-specific tables change. **Japan is the strict case**: PMDA's essential principles (effective 1 April 2024) require 81001-5-1 conformance documentation — full standard or Annex F — in the product file for every device actively sold in Japan, independent of the submission pathway. Devices no longer marketed there appear exempt; re-verify before relying on the exemption. For a Japan-bound device, the 81001-5-1 section above is the primary regulator-facing crosswalk, not a substitute for FDA / MDR clauses.
 
 For all other in-scope medical-device threat models, this file shapes §1 prose (the joint-artifact paragraph naming the regulators by clause), §3 mitigation labeling (each `SR-###` resolves against named standard clauses), and §4 next-review-trigger wording (post-market obligations under § 524B + IEC 81001-5-1 clause 6 + MDR Article 83 in one statement). It is the auditor-facing crosswalk that the submission lead resolves against — and the predecessor crosswalk an internal-only exercise should be authored to satisfy.
 

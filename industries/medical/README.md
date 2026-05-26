@@ -9,7 +9,7 @@ This folder is the **medical-device industry pack** for the `threat-modeler` ski
 
 ## When the skill loads this
 
-Triggers (any): the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, an IoMT clinical environment, or heading for FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR review. When any trigger matches and this pack is present, load it. For non-medical systems the pack never loads.
+Triggers (any): the system is a medical device, a PACS / RIS / VNA, a DICOM- or HL7-adjacent service, an IoMT clinical environment, or heading for FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR / PMDA (Japan) review. When any trigger matches and this pack is present, load it. For non-medical systems the pack never loads.
 
 ## Files
 
