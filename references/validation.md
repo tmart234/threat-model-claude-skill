@@ -115,7 +115,7 @@ The hybrid layout's three strata are scaffolding, not a coverage quota — only 
 
 **Cross-stratum**
 - [ ] Every threat cell is formatted `**Title**: description.` — a ≤6-word noun-phrase title, then a 1–2 sentence concrete description, so a developer / systems engineer / QE reviewer can triage the row at a glance (`SKILL.md` § "Threat enumeration"; `manifesto.md` § "Failure-mode catalog" → "Threat cell that isn't a title-plus-description").
-- [ ] Every threat row carries `CAPEC`, `CWE`, and a full CVSS 3.1 (or 4.0) `Vector` — no missing metrics. Vector metric values come from the enums in `references/risk-rating.md` § "CVSS 3.1 base vector". The `Score` column is populated by `scripts/cvss-calc.py --batch <tm-bom>.json --write`, not hand-derived.
+- [ ] Every threat row carries `CAPEC`, `CWE`, and a full CVSS 3.1 (or 4.0) `Vector` — no missing metrics. Vector metric values come from the enums in `references/risk-rating.md` § "CVSS 3.1 base vector". The `Severity` column carries the qualitative band (`Critical / High / Medium / Low`, marked *(provisional)*) from `scripts/cvss-calc.py`, not a hand-derived decimal — design-time risk is ordinal (`references/risk-rating.md` § "Why a band at design time, not a decimal"); the decimal `score` is populated only in the TM-BOM by `--batch <tm-bom>.json --write`.
 - [ ] The vector reflects the actual reach to the element — `AV` / `PR` / `AC` are not all `N / N / L` by default (see `manifesto.md` § "Failure-mode catalog" → "Exposure inflation").
 - [ ] Threats are *cross-referenced* across strata that are present, not duplicated.
 - [ ] All threats share one ID space; the §3 prioritized list sorts on the same enums.
@@ -175,3 +175,18 @@ Q4 isn't done at ship time. Re-validate when any of:
 - Periodically on a calendar trigger (annually for stable systems, more often for fast-moving ones).
 
 Record the next-review trigger in the document so the team has an answer to "when do we re-look at this?"
+
+## Updating an existing model
+
+When the user pastes an existing threat model rather than a system description, treat their document as input, not a blank slate. Run a Q4 model/reality conformance check first (above), then preserve and extend:
+
+- **Preserve existing IDs.** Renumber only on a genuine collision; mark new entries clearly (`T17 [new]`, `SR-014 [new]`) so a reviewer can diff old against new.
+- **Match their ID-prefix conventions.** If they use `A1` for assets and `RR-001` for requirements, keep those — the convention ties to their tracker and serves the team. Don't impose this skill's `AS#` / `SR-###` namespace on an existing document.
+
+**Branch on the existing structure; never silently restructure.** The user's layout is usually load-bearing — it ties to a tracker, a regulator template, or a team convention. Restructuring silently destroys that linkage and creates a diff no one can review.
+
+- **Uses the Four Question Framework but not the three-stratum §2.1 / §2.2 / §2.3 split** (most common): preserve their §2 structure; add new threats inline in their existing tables. Add `§2.x` subsections only if the user explicitly asks for the operational / strategic stratum. State once: *"Keeping your existing §2 structure; new threats appended below."*
+- **Doesn't use the Four Question Framework at all** (vendor template, Microsoft TMT export, Polarion table): match their structure; add entries in the same shape. If a Q4 self-assessment is hard to find, append one in their style and say so.
+- **Already uses the three-stratum hybrid**: extend it in place.
+
+If converting to this skill's hybrid layout would genuinely be cleaner, *offer* it explicitly ("want me to keep your §1/§2/§3/§4, or convert to the hybrid layout?") — don't impose it. The user's existing structure wins by default.

@@ -5,13 +5,25 @@
 
 > **Related**: ← `SKILL.md` § "Threat enumeration" (the row format these columns populate) • `risk-registry.md` (workflow B — environmental scoring + deployment interview + acceptance decisions, the separate downstream artifact) • `methodologies.md` (cross-stratum scoring) • `validation.md` (Q4 cross-stratum check) • `stpa.md` (where physical-harm severity lives — not on the threat row). Regulated-industry extensions (e.g. medical-device ISO 14971 / TIR57 mapping and clinical-context CVSS) live in the relevant `industries/<industry>/` pack.
 
-This file is the **base / intrinsic** scoring rubric — what a threat is worth on its own, before any deployment context. Each threat row carries a **full CVSS 3.1 base vector**; the numeric score is computed deterministically by `scripts/cvss-calc.py`, not hand-derived. Environmental scoring (deployment context, implemented controls, residual risk, acceptance) is a **separate downstream pass** — see `risk-registry.md`.
+This file is the **base / intrinsic** scoring rubric — what a threat is worth on its own, before any deployment context. Each threat row carries a **full CVSS 3.1 base vector**; the vector is the auditable artifact, and the human-facing table shows the **qualitative severity band** it maps to (Critical / High / Medium / Low), not a decimal. The decimal score is computed deterministically by `scripts/cvss-calc.py` (never hand-derived) and carried only in the machine-readable TM-BOM and in the verified Workflow B pass — see § "Why a band at design time, not a decimal" below. Environmental scoring (deployment context, implemented controls, residual risk, acceptance) is a **separate downstream pass** — see `risk-registry.md`.
+
+## Why a band at design time, not a decimal
+
+A design-time threat is a **hypothesis**, not an observed vulnerability. CVSS was built to score *known* vulnerabilities with observed characteristics; reporting a hypothesis to one decimal place (`9.1`) borrows that instrument's apparent precision without its evidentiary basis. The vector is worth keeping — it forces and records the real reasoning (how the attacker reaches the element, what privilege they need, what breaks). The *decimal* is false precision: it invites teams to sort `8.9` above `8.7` as if that distinction were measured, when both are guesses in the same Critical/High neighborhood.
+
+So at design time (Workflow A, this file):
+
+- **Emit the vector** in every threat row — it's the standard, auditable form of the reasoning.
+- **Show the band** (Critical / High / Medium / Low) in the human-facing `Severity` column, marked *(provisional)* — these are unvalidated hypotheses until code review / testing / red-teaming confirms them.
+- **Carry the decimal only in the machine-readable TM-BOM** (the OWASP TML schema *requires* numeric `risks[]` fields — that's a tooling contract, not a human claim) and in **Workflow B**, where the score reflects a specific, control-inventoried deployment and has earned its precision.
+
+The band is the defensible granularity for a hypothesis. The decimal earns its place only once the threat is verified and contextualized.
 
 ## Two outputs, two layers — what lives where
 
 | Layer | Belongs in | Contains |
 |---|---|---|
-| **Base / intrinsic** (this file) | Threat model report (markdown) + TM-BOM JSON | CVSS 3.1 base vector per threat; computed base score; TM-BOM `risks[]` enums derived from the score |
+| **Base / intrinsic** (this file) | Threat model report (markdown) + TM-BOM JSON | CVSS 3.1 base vector per threat; **severity band** in the markdown table; computed decimal score only in the TM-BOM `risks[]` enums derived from the vector |
 | **Environmental / residual** (`risk-registry.md`) | Risk registry artifact (separate file, markdown + JSON) | CVSS 3.1 environmental vector per threat; environmental score; residual rating; implemented-control inventory; acceptance decision |
 
 **The threat model report and TM-BOM never carry environmental scoring.** They describe the system as-designed; the registry describes one specific deployment. The split exists because the same threat model is scored differently for different deployments (cloud-managed vs. on-prem vs. air-gapped), and re-scoring shouldn't require re-doing the threat model.
@@ -24,7 +36,7 @@ Each §2 threat row carries one vector string of the form:
 CVSS:3.1/AV:_/AC:_/PR:_/UI:_/S:_/C:_/I:_/A:_
 ```
 
-Pick each metric once per row; the script reads the string and emits the numeric score. The §3 sort uses that score directly — no separate ranking heuristic to apply.
+Pick each metric once per row; the script reads the string and emits the severity band (and, for the TM-BOM, the decimal score). The §3 sort uses the band — no separate ranking heuristic to apply.
 
 **Attack Vector (`AV`) — how the attacker reaches the element**
 
@@ -80,16 +92,18 @@ A threat with `C:N/I:N/A:N` isn't a threat — at least one CIA metric must be n
 
 **Safety hazards** (physical harm to people, equipment, or the environment) are *not* captured in the CIA metrics. They live in the STPA section as `H-#` IDs with their own severity scale (`references/stpa.md`). Cross-reference the hazard ID in the threat row's `Element` cell when a threat triggers a hazard, e.g. *"Auth Service (P1) → H-2"*. For regulated safety-critical industries, the composition of the cyber row with the hazard severity into a regulator-facing safety-case view is industry-specific — for medical devices, the ISO 14971 / AAMI TIR57 `severity × P1 × P2` mapping is in `industries/medical/risk-rating.md`.
 
-## Computing the score — `scripts/cvss-calc.py`
+## Computing band and score — `scripts/cvss-calc.py`
 
-Don't compute base scores by hand. `scripts/cvss-calc.py` is a thin wrapper around the [`cvss`](https://pypi.org/project/cvss/) PyPI library (MIT-licensed, Red Hat-maintained); it auto-detects vector version and supports CVSS 3.0, 3.1, and 4.0. Install once: `pip install -r scripts/requirements.txt`. LLM arithmetic on the formula is unreliable and unauditable — call the script.
+Don't derive bands or scores by hand. `scripts/cvss-calc.py` is a thin wrapper around the [`cvss`](https://pypi.org/project/cvss/) PyPI library (MIT-licensed, Red Hat-maintained); it auto-detects vector version and supports CVSS 3.0, 3.1, and 4.0. Install once: `pip install -r scripts/requirements.txt`. LLM arithmetic on the formula is unreliable and unauditable — call the script.
 
-**Single vector** (during enumeration):
+**Single vector** (during enumeration). The script prints `<decimal> <BAND>`; for the §2 markdown table take the **band** (the right-hand word), not the decimal:
 
 ```
 $ python3 scripts/cvss-calc.py "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 9.8 CRITICAL
 ```
+
+→ the `Severity` cell reads `Critical *(provisional)*`. The decimal `9.8` is for the TM-BOM only.
 
 **Batch over a TM-BOM** (after enumeration is done):
 
@@ -105,10 +119,10 @@ CVSS 4.0 vectors are accepted by the same CLI — useful when an industry pack s
 
 ## §3 sort heuristic — which threats triage first
 
-Sort §3 mitigation rows by **base score, descending**. Tiebreaks:
+Sort §3 mitigation rows by **severity band, descending** (Critical → High → Medium → Low). Within a band, don't manufacture a decimal-precision ordering the hypotheses can't support — order by the tiebreaks below. Tiebreaks:
 
-1. **STPA hazard linkage** — threats that reference an `H-#` from the STPA section sort above non-safety threats with the same base score.
-2. **Reviewer judgment** — record any further tiebreak rationale in §3 prose so the order is auditable.
+1. **STPA hazard linkage** — threats that reference an `H-#` from the STPA section sort above non-safety threats in the same band.
+2. **Reviewer judgment** — record any further tiebreak rationale in §3 prose so the order is auditable. (The TM-BOM's decimal score is available as a within-band tiebreak when a team genuinely needs a total order, but treat it as a weak signal, not a measurement.)
 
 Cost of fix is factored *after* the technical sort (a top-base-score threat with a $50k fix and a mid-score threat with a 1-line fix often both get done — see § "A note on prioritization" below).
 
@@ -137,7 +151,8 @@ A flow-centric threat: anonymous network-reachable session-token replay against 
 
 - Vector: `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N`
 - Script: `python3 scripts/cvss-calc.py "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"` → `9.1 CRITICAL`
-- TM-BOM enums (from `--batch ... --write`): `level: very_high` (9.1 falls in 8.5–9.4), `score: 23` (round(9.1 × 2.5)), `impact: major` (impact sub-score ≈ 5.18, under the 5.5 cutoff for `severe`), `likelihood: likely`
+- **§2 `Severity` cell**: `Critical *(provisional)*` — the band, not `9.1`.
+- TM-BOM enums (from `--batch ... --write`, machine artifact only): `level: very_high` (9.1 falls in 8.5–9.4), `score: 23` (round(9.1 × 2.5)), `impact: major` (impact sub-score ≈ 5.18, under the 5.5 cutoff for `severe`), `likelihood: likely`
 
 Re-run the script — copy-paste the JSON output instead of doing arithmetic.
 
