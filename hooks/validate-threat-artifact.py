@@ -9,7 +9,14 @@ performance cost on unrelated edits is one stat + one regex scan of the head.
 Checks performed:
 
   - Markdown drafts:
-      * CAPEC-/CWE-/CVE-/ATT&CK-ID format and plausibility.
+      * CAPEC / CWE membership + title check against the bundled offline
+        catalog index (assets/security-catalog-index.json): the cited ID must
+        exist in the MITRE catalog and, when a row labels it with a
+        parenthetical name, that name must match the catalog's canonical
+        title. Catches a real-looking ID with the wrong meaning — the most
+        common catalog hallucination — with no network. Degrades to a CAPEC
+        plausibility ceiling when the index is absent.
+      * CVE-ID year sanity and ATT&CK-ID format.
       * CVSS-vector consistency — for every `CVSS:3.x/...` or `CVSS:4.0/...`
         vector found, compute the score with scripts/cvss-calc.py and warn if
         a numeric score within ~120 characters disagrees.
@@ -39,16 +46,46 @@ import sys
 from pathlib import Path
 
 # CAPEC: published catalog is in the low hundreds; ~700 is a generous ceiling.
-# Updated periodically — bump if MITRE publishes higher IDs.
+# Used only as a *fallback* when the bundled catalog index is unavailable. When
+# assets/security-catalog-index.json is present, the hook does a real
+# membership + title check instead (see verify_catalog_ids / load_catalog_index).
 CAPEC_CEILING = 700
 
 # Regexes
 CAPEC_RE = re.compile(r"\bCAPEC-(\d+)\b")
 CWE_RE = re.compile(r"\bCWE-(\d+)\b")
+# A catalog ID immediately followed by a parenthetical label — the form the
+# skill's threat tables use, e.g. `CAPEC-151 (Identity Spoofing)` or
+# `CWE-287 (Improper Authentication)`. The label is what we title-check.
+CAPEC_NAMED_RE = re.compile(r"\bCAPEC-(\d+)\s*\(([^)]{1,120})\)")
+CWE_NAMED_RE = re.compile(r"\bCWE-(\d+)\s*\(([^)]{1,120})\)")
 CVE_RE = re.compile(r"\bCVE-(\d{4})-(\d{4,7})\b")
 CVSS_RE = re.compile(r"CVSS:[34]\.[01]/[A-Z]{1,3}:[A-Z][A-Z0-9:/.\-]+")
 ATTACK_RE = re.compile(r"(?<![A-Za-z])(T\d{4})(?:\.(\d{3}))?(?![0-9])")
 SCORE_NEAR_RE = re.compile(r"\b(\d{1,2}\.\d)\b")
+
+# Bundled offline catalog index (Tier 1). Built by scripts/build-catalog-index.py
+# from the official MITRE CAPEC + CWE XML; maps id -> canonical title. Lets the
+# hook confirm a cited ID *exists* and *means what the row says* — catching the
+# most common hallucination (a real-looking ID with the wrong meaning) with no
+# network. Absent => the hook degrades to the CAPEC ceiling check below.
+CATALOG_INDEX_PATH = ("assets", "security-catalog-index.json")
+
+# Title-match tuning: drop these low-signal tokens before comparing a row's
+# parenthetical label to the canonical catalog title.
+_TITLE_STOPWORDS = frozenset(
+    "a an and or of the to in on for by with from aka via without within "
+    "into during through use using used".split()
+)
+
+# Parentheticals after a CAPEC/CWE ID that are *annotations*, not name claims,
+# and so must not be title-checked. The skill deliberately tags rows with the
+# CAPEC abstraction level — `CAPEC-150 (Standard)` — and CWE rows likewise carry
+# the CWE abstraction level. See references/capec.md § "Three CAPEC abstraction
+# levels" and § "Picking the right CWE".
+_ANNOTATION_LABELS = frozenset(
+    {"meta", "standard", "detailed", "pillar", "class", "base", "variant"}
+)
 # Design-time threat tables carry a qualitative band, not a decimal
 # (SKILL.md § "Threat enumeration"). Catch a band near a vector and check it
 # matches the vector; also flag a stray decimal, which doesn't belong in the
@@ -122,6 +159,119 @@ def emit(path: Path, warnings: list[str]) -> None:
         sys.stderr.write(f"  - {w}\n")
 
 
+_CATALOG_INDEX_CACHE: "dict | None | bool" = False  # False = not loaded yet
+
+
+def load_catalog_index() -> "dict | None":
+    """Load and cache the bundled CAPEC/CWE id->title index.
+
+    Returns the parsed index dict, or None if the bundle is missing or
+    unreadable (in which case callers fall back to the ceiling check). Cached
+    across calls within a single hook invocation.
+    """
+    global _CATALOG_INDEX_CACHE
+    if _CATALOG_INDEX_CACHE is not False:
+        return _CATALOG_INDEX_CACHE
+    path = repo_root().joinpath(*CATALOG_INDEX_PATH)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not (isinstance(data, dict) and "capec" in data and "cwe" in data):
+            data = None
+    except (OSError, json.JSONDecodeError):
+        data = None
+    _CATALOG_INDEX_CACHE = data
+    return data
+
+
+def _title_tokens(text: str) -> set[str]:
+    """Significant lowercase word tokens, stopwords and short noise removed."""
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return {w for w in words if w not in _TITLE_STOPWORDS and len(w) > 1}
+
+
+def title_matches(claimed: str, canonical: str) -> bool:
+    """True if a row's parenthetical label plausibly names the catalog entry.
+
+    Deliberately lenient — the goal is to catch a *wrong-meaning* citation
+    (CAPEC-60 labelled "SQL Injection" when it is "Reusing Session IDs"), not
+    to nitpick abbreviations. Passes on a substring match either direction, or
+    when most of the label's significant tokens appear in the canonical title.
+    """
+    compact_claimed = re.sub(r"[^a-z0-9]", "", claimed.lower())
+    compact_canonical = re.sub(r"[^a-z0-9]", "", canonical.lower())
+    if not compact_claimed:
+        return True  # nothing to check (e.g. a footnote, not a name)
+    if compact_claimed in compact_canonical or compact_canonical in compact_claimed:
+        return True
+    label_tokens = _title_tokens(claimed)
+    if not label_tokens:
+        return True
+    canonical_tokens = _title_tokens(canonical)
+    overlap = len(label_tokens & canonical_tokens) / len(label_tokens)
+    return overlap >= 0.5
+
+
+def verify_catalog_ids(text: str, warnings: list[str]) -> None:
+    """Tier-1 verification of CAPEC/CWE IDs against the bundled index.
+
+    Membership: every cited ID must exist in the bundled catalog. Title: when a
+    row labels an ID with a parenthetical name, that name must match the
+    catalog's canonical title. Falls back to the CAPEC ceiling check (and skips
+    CWE) when the bundle is unavailable, preserving the previous behaviour.
+    """
+    index = load_catalog_index()
+
+    if index is None:
+        # No bundle — degrade to the original plausibility ceiling for CAPEC.
+        for m in CAPEC_RE.finditer(text):
+            n = int(m.group(1))
+            if n < 1 or n > CAPEC_CEILING:
+                warnings.append(
+                    f"CAPEC-{n} is outside the expected range (1..{CAPEC_CEILING}); "
+                    "verify against the live CAPEC catalog (https://capec.mitre.org)."
+                )
+        return
+
+    for catalog, id_re, named_re, host in (
+        ("capec", CAPEC_RE, CAPEC_NAMED_RE, "capec.mitre.org"),
+        ("cwe", CWE_RE, CWE_NAMED_RE, "cwe.mitre.org"),
+    ):
+        entries = index.get(catalog, {})
+        meta = index.get("meta", {}).get(catalog, {})
+        version = meta.get("version", "?")
+        prefix = catalog.upper()
+
+        # Membership: does the ID exist in the bundled catalog?
+        seen_missing: set[str] = set()
+        for m in id_re.finditer(text):
+            cid = m.group(1)
+            if cid in entries or cid in seen_missing:
+                continue
+            seen_missing.add(cid)
+            warnings.append(
+                f"{prefix}-{cid} is not in the bundled {prefix} v{version} catalog "
+                f"({len(entries)} entries) — it may be hallucinated, mistyped, or "
+                f"newer than the bundle. Verify at "
+                f"https://{host}/data/definitions/{cid}.html"
+            )
+
+        # Title: does the row's parenthetical label match the canonical title?
+        for m in named_re.finditer(text):
+            cid, claimed = m.group(1), m.group(2).strip()
+            canonical = entries.get(cid)
+            if not canonical:
+                continue  # missing-ID already reported above
+            if claimed.lower() in _ANNOTATION_LABELS:
+                continue  # abstraction-level annotation, not a name claim
+            if not title_matches(claimed, canonical):
+                warnings.append(
+                    f"{prefix}-{cid} is \"{canonical}\" in {prefix} v{version}, but "
+                    f"this row labels it \"{claimed}\". Confirm the ID matches the "
+                    f"intended pattern — a real ID with the wrong meaning is the "
+                    f"most common catalog error."
+                )
+
+
 def check_markdown(path: Path) -> None:
     try:
         text = path.read_text(errors="ignore")
@@ -133,14 +283,9 @@ def check_markdown(path: Path) -> None:
 
     warnings: list[str] = []
 
-    # CAPEC IDs — plausibility check against ceiling.
-    for m in CAPEC_RE.finditer(text):
-        n = int(m.group(1))
-        if n < 1 or n > CAPEC_CEILING:
-            warnings.append(
-                f"CAPEC-{n} is outside the expected range (1..{CAPEC_CEILING}); "
-                "verify against the live CAPEC catalog (https://capec.mitre.org)."
-            )
+    # CAPEC / CWE IDs — Tier-1 membership + title check against the bundled
+    # catalog index (falls back to a CAPEC plausibility ceiling when absent).
+    verify_catalog_ids(text, warnings)
 
     # CVE format / year sanity.
     for m in CVE_RE.finditer(text):

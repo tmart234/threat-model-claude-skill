@@ -130,7 +130,7 @@ Mechanisms root: **CAPEC-262 (Manipulate System Resources)** for resource attack
 
 | CAPEC | Level | Use for |
 |-------|-------|---------|
-| CAPEC-119 (Resource Depletion) | Standard | Memory/handle/connection-pool exhaustion |
+| CAPEC-262 (Manipulate System Resources) | Meta | Memory/handle/connection-pool exhaustion — cite the matching child below (CAPEC-125 / CAPEC-130) where it fits. (The former *Deplete Resources* parent pattern, ID 119, is **deprecated** in current CAPEC; don't cite it.) |
 | CAPEC-125 (Flooding) | Standard | Network-layer flooding, protocol-association flooding, syslog flooding |
 | CAPEC-130 (Excessive Allocation) | Standard | Decompression bombs, billion laughs, oversized protocol payloads |
 | CAPEC-227 (Sustained Client Engagement) | Standard | Slowloris-style attacks against web frontends |
@@ -193,9 +193,15 @@ The tables in this file are a **search index, not an answer key.** The STRIDE �
 **Then verify the IDs.** Confirmation makes the *choice* defensible; it does not make the *ID real*. An assistant-proposed CAPEC / CWE / ATT&CK / D3FEND / CVE ID is a **hypothesis** — like the threat itself (`SKILL.md` § "The Four Question Framework") — and is wrong often enough that the artifact must not be relied on until each ID is checked against the live catalog:
 
 - **Network available** — verify every cited ID before shipping. A CAPEC resolves at `https://capec.mitre.org/data/definitions/<n>.html`, a CWE at `https://cwe.mitre.org/data/definitions/<n>.html`. Confirm three things: the ID exists; its name and description match what the row claims; and the CWE appears in that CAPEC's *Related Weaknesses*. Correct or footnote any ID that fails. (ATT&CK techniques resolve at `attack.mitre.org`, D3FEND at `d3fend.mitre.org`.)
-- **Offline** — this check cannot run. Mark every CAPEC / CWE / ATT&CK / D3FEND / CVE ID in the artifact as **assistant-proposed, unverified**, and record catalog verification as an explicit open item in §4 (Q4) for a reviewer to close before the model is used.
+- **Offline** — live confirmation cannot run, but a **bundled offline check still applies**. CAPEC and CWE IDs can be confirmed against `assets/security-catalog-index.json` (a compact id→canonical-title map of the full MITRE CAPEC + CWE catalogs): the ID must *exist*, and its catalog title must *match the meaning the row claims*. This catches the most common error — a real-looking ID with the wrong meaning — with no network. ATT&CK / D3FEND / CVE have no bundled index; mark those as **assistant-proposed, unverified** and record catalog verification as an explicit open item in §4 (Q4) for a reviewer to close before the model is used.
 
 The IDs are not trustworthy on emission; they become trustworthy on verification. Treat that as part of producing the artifact, not optional polish.
+
+**Tooling that operationalizes this** (Claude Code companion; optional, see `hooks/README.md`):
+
+- `hooks/validate-threat-artifact.py` runs the offline CAPEC/CWE membership + title check automatically at write time (Tier 1), flagging a hallucinated or wrong-meaning ID in the same turn it is written.
+- `scripts/verify-refs.py <artifact>` runs that same Tier-1 check over a finished artifact on demand, and `--online` adds Tier-2 live confirmation against the MITRE definition pages (CAPEC/CWE, flagging deprecated entries), the NVD REST API (CVE), and `attack.mitre.org` (ATT&CK techniques). Use it as the pre-ship verification pass.
+- `scripts/build-catalog-index.py` refreshes the bundled index when MITRE publishes a new catalog version.
 
 ## Domain-specific subset for embedded / ICS / hardware
 
