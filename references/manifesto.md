@@ -45,7 +45,7 @@ How this shapes the skill:
 How this shapes the skill:
 - Suggest a re-review trigger in the Q4 section ("re-model when X changes").
 - Make outputs actionable for the audience (devs, ops, regulators) — don't write only for security people.
-- *Dialogue establishes shared understanding; documents record it.* The produced artifact is a record meant to seed dialogue, not a substitute for it. This drives the Facilitation stance (`SKILL.md` § "Pick a mode"), the mandatory "What I couldn't know from the paste" closing block, and the Q4 "reviewed, not just received" check (`validation.md` § "Reviewed, not just received") — the document's job is to get the right people arguing, not to end the argument.
+- *Dialogue establishes shared understanding; documents record it.* The produced artifact is a record meant to seed dialogue, not a substitute for it. This drives the Facilitation stance (`SKILL.md` § "Pick a mode"), the ask-first stopping rule (§ "Stop and ask, or state an assumption?"), the mandatory "What this draft can't settle (and who can)" closing block, and the Q4 "reviewed, not just received" check (`validation.md` § "Reviewed, not just received") — the document's job is to get the right people arguing, not to end the argument.
 
 ## Patterns (do these)
 
