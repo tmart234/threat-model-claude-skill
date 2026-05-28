@@ -9,13 +9,15 @@ performance cost on unrelated edits is one stat + one regex scan of the head.
 Checks performed:
 
   - Markdown drafts:
-      * CAPEC / CWE membership + title check against the bundled offline
-        catalog index (assets/security-catalog-index.json): the cited ID must
-        exist in the MITRE catalog and, when a row labels it with a
-        parenthetical name, that name must match the catalog's canonical
-        title. Catches a real-looking ID with the wrong meaning — the most
-        common catalog hallucination — with no network. Degrades to a CAPEC
-        plausibility ceiling when the index is absent.
+      * CAPEC / CWE membership + title check against the offline catalog index
+        (assets/security-catalog-index.json): the cited ID must exist in the
+        MITRE catalog and, when a row labels it with a parenthetical name, that
+        name must match the catalog's canonical title. Catches a real-looking
+        ID with the wrong meaning — the most common catalog hallucination —
+        with no network. The index is a generated cache, lazy-built on first
+        run of scripts/verify-refs.py (or via build-catalog-index.py); when it
+        is absent the hook degrades to a CAPEC plausibility ceiling and points
+        at the one-time build (it never downloads inline, to stay fast).
       * CVE-ID year sanity and ATT&CK-ID format.
       * CVSS-vector consistency — for every `CVSS:3.x/...` or `CVSS:4.0/...`
         vector found, compute the score with scripts/cvss-calc.py and warn if
@@ -46,7 +48,7 @@ import sys
 from pathlib import Path
 
 # CAPEC: published catalog is in the low hundreds; ~700 is a generous ceiling.
-# Used only as a *fallback* when the bundled catalog index is unavailable. When
+# Used only as a *fallback* when the offline catalog index is unavailable. When
 # assets/security-catalog-index.json is present, the hook does a real
 # membership + title check instead (see verify_catalog_ids / load_catalog_index).
 CAPEC_CEILING = 700
@@ -64,11 +66,12 @@ CVSS_RE = re.compile(r"CVSS:[34]\.[01]/[A-Z]{1,3}:[A-Z][A-Z0-9:/.\-]+")
 ATTACK_RE = re.compile(r"(?<![A-Za-z])(T\d{4})(?:\.(\d{3}))?(?![0-9])")
 SCORE_NEAR_RE = re.compile(r"\b(\d{1,2}\.\d)\b")
 
-# Bundled offline catalog index (Tier 1). Built by scripts/build-catalog-index.py
-# from the official MITRE CAPEC + CWE XML; maps id -> canonical title. Lets the
-# hook confirm a cited ID *exists* and *means what the row says* — catching the
-# most common hallucination (a real-looking ID with the wrong meaning) with no
-# network. Absent => the hook degrades to the CAPEC ceiling check below.
+# Offline catalog index (Tier 1) — a generated cache, not shipped in the repo.
+# Lazy-built by scripts/build-catalog-index.py from the official MITRE CAPEC +
+# CWE XML; maps id -> canonical title. Lets the hook confirm a cited ID *exists*
+# and *means what the row says* — catching the most common hallucination (a
+# real-looking ID with the wrong meaning) with no network. Absent => the hook
+# degrades to the CAPEC ceiling check below and points at the one-time build.
 CATALOG_INDEX_PATH = ("assets", "security-catalog-index.json")
 
 # Title-match tuning: drop these low-signal tokens before comparing a row's
@@ -163,9 +166,9 @@ _CATALOG_INDEX_CACHE: "dict | None | bool" = False  # False = not loaded yet
 
 
 def load_catalog_index() -> "dict | None":
-    """Load and cache the bundled CAPEC/CWE id->title index.
+    """Load and cache the offline CAPEC/CWE id->title index.
 
-    Returns the parsed index dict, or None if the bundle is missing or
+    Returns the parsed index dict, or None if the index is missing or
     unreadable (in which case callers fall back to the ceiling check). Cached
     across calls within a single hook invocation.
     """
@@ -212,17 +215,19 @@ def title_matches(claimed: str, canonical: str) -> bool:
 
 
 def verify_catalog_ids(text: str, warnings: list[str]) -> None:
-    """Tier-1 verification of CAPEC/CWE IDs against the bundled index.
+    """Tier-1 verification of CAPEC/CWE IDs against the offline index.
 
-    Membership: every cited ID must exist in the bundled catalog. Title: when a
+    Membership: every cited ID must exist in the offline catalog. Title: when a
     row labels an ID with a parenthetical name, that name must match the
     catalog's canonical title. Falls back to the CAPEC ceiling check (and skips
-    CWE) when the bundle is unavailable, preserving the previous behaviour.
+    CWE) when the index is unavailable, preserving the previous behaviour.
     """
     index = load_catalog_index()
 
     if index is None:
-        # No bundle — degrade to the original plausibility ceiling for CAPEC.
+        # No index — degrade to the original plausibility ceiling for CAPEC.
+        # The hook never downloads (it must stay fast and deterministic); it
+        # points at the one-time lazy-build instead of fetching MITRE inline.
         for m in CAPEC_RE.finditer(text):
             n = int(m.group(1))
             if n < 1 or n > CAPEC_CEILING:
@@ -230,6 +235,13 @@ def verify_catalog_ids(text: str, warnings: list[str]) -> None:
                     f"CAPEC-{n} is outside the expected range (1..{CAPEC_CEILING}); "
                     "verify against the live CAPEC catalog (https://capec.mitre.org)."
                 )
+        if CAPEC_RE.search(text) or CWE_RE.search(text):
+            warnings.append(
+                "Catalog index not present — CAPEC/CWE checks are running at "
+                "plausibility-ceiling only (CWE unverified). Build the offline "
+                "index once (needs network) to enable full membership+title "
+                "checks: python3 scripts/build-catalog-index.py --if-missing"
+            )
         return
 
     for catalog, id_re, named_re, host in (
@@ -241,7 +253,7 @@ def verify_catalog_ids(text: str, warnings: list[str]) -> None:
         version = meta.get("version", "?")
         prefix = catalog.upper()
 
-        # Membership: does the ID exist in the bundled catalog?
+        # Membership: does the ID exist in the offline catalog?
         seen_missing: set[str] = set()
         for m in id_re.finditer(text):
             cid = m.group(1)
@@ -249,9 +261,9 @@ def verify_catalog_ids(text: str, warnings: list[str]) -> None:
                 continue
             seen_missing.add(cid)
             warnings.append(
-                f"{prefix}-{cid} is not in the bundled {prefix} v{version} catalog "
+                f"{prefix}-{cid} is not in the offline {prefix} v{version} catalog "
                 f"({len(entries)} entries) — it may be hallucinated, mistyped, or "
-                f"newer than the bundle. Verify at "
+                f"newer than the index. Verify at "
                 f"https://{host}/data/definitions/{cid}.html"
             )
 
@@ -283,7 +295,7 @@ def check_markdown(path: Path) -> None:
 
     warnings: list[str] = []
 
-    # CAPEC / CWE IDs — Tier-1 membership + title check against the bundled
+    # CAPEC / CWE IDs — Tier-1 membership + title check against the offline
     # catalog index (falls back to a CAPEC plausibility ceiling when absent).
     verify_catalog_ids(text, warnings)
 

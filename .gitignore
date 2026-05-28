@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# Generated cache (lazy-built by scripts/build-catalog-index.py --if-missing)
+/assets/security-catalog-index.json
