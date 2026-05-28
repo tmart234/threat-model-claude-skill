@@ -187,7 +187,7 @@ flowchart LR
 
 ## Intended use
 
-The skill is general-purpose — it scales down to a low-stakes internal web app (DFD + STRIDE-Per-Element + a response per threat is a complete deliverable) and up to regulated safety-critical work. The **core skill** (`SKILL.md` + `references/` + `assets/`) is industry-agnostic. **Industry depth** is layered on top through optional vertical packs under `industries/`, loaded on demand.
+The skill is general-purpose — it scales down to a low-stakes internal web app (DFD + STRIDE-Per-Element + a response per threat is a complete deliverable) and up to regulated safety-critical work. It also runs **per-change**: for teams doing agile / continuous threat modeling, it anchors a single feature, user story, or PR to a persistent baseline, triages whether the change even warrants a pass, and emits just the *delta* of new threats + mitigations rather than re-modeling the whole system (`SKILL.md` § "Per-change threat modeling"). The **core skill** (`SKILL.md` + `references/` + `assets/`) is industry-agnostic. **Industry depth** is layered on top through optional vertical packs under `industries/`, loaded on demand.
 
 The deeper machinery is aimed at:
 
@@ -239,7 +239,6 @@ threat-modeler/
 │   ├── data-centric.md                  # Data-centric threat modeling (NIST SP 800-154)
 │   ├── dfd-mermaid.md                   # Data flow diagrams in Mermaid syntax
 │   ├── environments.md                  # Per-environment trust-boundary patterns + domain notes
-│   ├── examples.md                      # Pointers to worked threat-model examples (OWASP Threat Model Library)
 │   ├── manifesto.md                     # Threat Modeling Manifesto principles
 │   ├── methodologies.md                 # Hybrid framing, system-type matrix; STRIDE, PASTA, LINDDUN, etc.
 │   ├── non-dfd-models.md                # Sequence / swim-lane and state diagrams in Mermaid

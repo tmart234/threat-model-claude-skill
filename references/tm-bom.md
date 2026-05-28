@@ -1,6 +1,6 @@
 # Producing the TM-BOM (machine-readable artifact)
 
-> **Related**: ← `SKILL.md` § "Producing the TM-BOM" (the opt-in trigger and the markdown-is-canonical rule) • `risk-rating.md` § "Translation to TM-BOM `risks[]` enums" (the `risks[]` field derivation, populated by `scripts/cvss-calc.py`) • `risk-registry.md` (workflow B — environmental scoring is a separate artifact, not in the TM-BOM) • `examples.md` (OWASP Threat Model Library — the schema source and the worked-example repository).
+> **Related**: ← `SKILL.md` § "Producing the TM-BOM" (the opt-in trigger and the markdown-is-canonical rule) • `risk-rating.md` § "Translation to TM-BOM `risks[]` enums" (the `risks[]` field derivation, populated by `scripts/cvss-calc.py`) • `risk-registry.md` (workflow B — environmental scoring is a separate artifact, not in the TM-BOM) • the [OWASP Threat Model Library](https://github.com/OWASP/www-project-threat-model-library) (the schema source and the worked-example repository this skill emits against).
 
 This file is the **canonical home** for the TM-BOM emission procedure: the OWASP TML field-by-field mapping, symbolic-name derivation, the Mitigate/Eliminate/Transfer/Accept → `control.status` mapping, and the pre-ship validation checklist. `SKILL.md` keeps only the opt-in trigger — emit a TM-BOM only when the user asks for it.
 
