@@ -53,6 +53,23 @@ As the team gets close to shipping or deploying, run a query for every threat-de
 
 A `tmtest` or `threat-model` tag/label on each bug makes this query trivial.
 
+## Reviewed, not just received
+
+The Q4 review check has a weak form and a real form, and they look identical on paper. The weak form: the document was sent to a second person, who read it, found nothing to say, and the checkbox got ticked. The real form: a second person *argued with it* — challenged an assumption, added a threat the author missed, pushed back on a mitigation as infeasible, or said "that's not how the firmware actually boots." Only the second form clears Q4's intent. A model one person wrote and no one contested isn't reviewed; it's circulated.
+
+This is the artifact-level expression of two Manifesto positions (`manifesto.md`): the **Hero threat modeler** anti-pattern (one person with the special mindset is assumed sufficient) and the **People and collaboration > processes** / **Dialogue > documents** values. A threat model is a model of *disagreement-prone* judgments — where the trust boundary really sits, whether the operator network is actually segmented, whether that worst case is physically possible — and those judgments are wrong more often when only one head produced them.
+
+For a model produced by the assistant from a paste, this matters more, not less: the assistant could not interview anyone, walk the deployment, or run the system, so the parts most likely to be wrong are exactly the parts a team member would catch in thirty seconds. Two concrete moves:
+
+- **Treat the draft as v0.1, not a verdict.** The artifact's job is to get the right people arguing about the right gaps, not to settle the question. The Facilitation stance in `SKILL.md` § "Pick a mode" exists for precisely this — hand the draft back with the high-leverage assumptions and the "who needs to be in the room" callouts named, then let the team do the activity.
+- **Record review as an event, not a state.** "Reviewed by J. Okafor (SRE), 2026-05-20 — flagged ASM3 as wrong, added T11" tells the next reader the review happened and bit. "Reviewed: ✓" doesn't.
+
+## What this draft can't settle (and who can)
+
+`SKILL.md` § "Mitigations and Q4" is the canonical home for this required closing block; the §4 template carries the table. The Q4-specific point: this block is what makes the model honest about being a model. The MITRE Playbook's closing aphorism — *"all models are wrong, some are useful"* (`manifesto.md` § "All models are wrong, some are useful") — is abstract until the model names *which* of its own assumptions are the wrong-and-load-bearing ones. Ranking by **leverage** (how much the threat picture moves if the guess is false), not by confidence, is what turns the block from a disclaimer into an agenda: the rank-1 row is the first thing to resolve, because a wrong answer there reshapes the most threats. An empty or perfunctory block is itself a Q4 failure — it claims a certainty the analysis didn't have.
+
+**This block is not a substitute for asking.** It holds the unknowns the session *structurally* couldn't resolve — the ones that need people who weren't in it, or a look at the running system. A gap that is **blocking, answerable by whoever is in the session, and high-leverage** should have been *asked* before the draft was written, not deferred here (`SKILL.md` § "Stop and ask, or state an assumption?"). A closing block padded with questions the user in the chat could have answered in one line is the skill's anti-interrogation bias tipping into a cop-out — the reviewer's tell is a "Who can answer" column that keeps naming the person who was sitting right there.
+
 ## Eight Q4 dimensions (MITRE Threat Modeling Playbook §2.6.2)
 
 The three Shostack checks above (model/reality conformance, task/process completion, bug checking) are the *activities* of Q4. The MITRE Threat Modeling Playbook §2.6.2 adds a complementary lens: **eight dimensions of completeness review** to apply across the artifact as a whole. Use these as a final pass over the full document before shipping. They overlap the Shostack checks rather than replacing them.
@@ -121,6 +138,8 @@ The hybrid layout's three strata are scaffolding, not a coverage quota — only 
 - [ ] All threats share one ID space; the §3 prioritized list sorts on the same enums.
 - [ ] No section that's present is empty or stubbed — populated, or omitted entirely.
 - [ ] **Empty STRIDE applicability cells carry an explicit rationale, not silent omission.** For every check-marked cell in the STRIDE applicability table that has no threat, the threat table records a no-threat row with rationale (`stride-prompts.md` § "Empty STRIDE cells require an explicit rationale"). Silent blanks are indistinguishable from "we forgot to walk this cell".
+- [ ] The **"What this draft can't settle (and who can)"** closing block is present and populated — 3–5 high-leverage unknowns ranked by *how much the threat picture changes if they're wrong* (not by confidence), each naming the threats / requirements that flip and who can answer it, and *none* of them an answerable-here question that should have been asked before drafting (`SKILL.md` § "Mitigations and Q4", § "Stop and ask, or state an assumption?"; § "What this draft can't settle (and who can)" above). An empty or perfunctory block is a Q4 failure.
+- [ ] The model was **reviewed, not just received** — a second person argued with it (challenged an assumption, added a threat, pushed back on a mitigation), and the review is recorded as an event ("who, when, what changed"), not a bare checkbox (§ "Reviewed, not just received" above).
 
 ### Validating-threats checklist
 
