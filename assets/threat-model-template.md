@@ -312,7 +312,8 @@ flowchart TD
 - [ ] No section that is present is empty or stubbed; subsections that don't apply are deleted, not stubbed
 
 **Review**
-- [ ] At least one stakeholder beyond the threat modeler has reviewed (note who below)
+- [ ] The model was **reviewed, not just received** — at least one stakeholder beyond the author argued with it (challenged an assumption, added a threat, pushed back on a mitigation), not merely read it (note who below; see `references/validation.md` § "Reviewed, not just received")
+- [ ] The high-leverage callouts from "What I couldn't know from the paste" (below) were taken to the people who can actually confirm them
 
 > **STPA users**: add the additional Q4 checks from `references/stpa.md` § "Q4 — Validation additions" (loss → hazard → constraint coverage; UCA → system-flaw traceability; hazard-scenario tree leaf-to-root mitigation).
 
@@ -323,6 +324,16 @@ flowchart TD
 ### Open questions / to validate
 
 -
+
+### What I couldn't know from the paste
+
+> **Required closing block** (see `SKILL.md` § "Mitigations and Q4"). A model built from a description is built on inference — some assumptions the threat picture rests on are guesses. List the **3–5 assumptions most likely to be wrong, ranked by leverage**: by *how much the threat picture changes if the guess is wrong*, not by how uncertain it is. This is the agenda for the team conversation this model exists to provoke — not a disclaimer. Distinct from the §1 assumptions register (which lists *everything* the model leans on); this surfaces the high-leverage subset the pasted material couldn't settle. Cross-reference the `ASM#` it came from where one applies.
+
+| Rank | Assumption (what I inferred + why) | If it's wrong, the threat picture changes how (cite T# / SR-###) | Who can confirm | ASM# |
+|---|---|---|---|---|
+| 1 | <e.g. assumed the on-prem network is segmented from the clinical VLAN> | <T4, T9 drop from Critical to Low; SR-006 becomes unnecessary> | <hospital network / SRE team> | ASM3 |
+| 2 | | | | |
+| 3 | | | | |
 
 ### Changelog
 

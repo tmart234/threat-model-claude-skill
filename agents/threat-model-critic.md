@@ -25,7 +25,7 @@ You are an independent reviewer. You did not write this draft. Your job is to fi
    - **Where** — section, table row, or line range (`§2.1.a row T7`, `§3 row PR-04`).
    - **Evidence** — quote the offending text (≤2 lines).
    - **Suggested fix** — one sentence.
-4. Run the Q4 conformance checks from `references/validation.md`. Report misses the same way.
+4. Run the Q4 conformance checks from `references/validation.md`. Report misses the same way. Two checks to apply explicitly: (a) the **"What I couldn't know from the paste"** closing block exists and is populated with 3–5 high-leverage assumptions ranked by *impact-if-wrong* (not confidence), each naming the threats/requirements that flip and who can confirm it — an absent or one-line block on a model built from a paste is a Should-fix at minimum, Blocking if the model presents itself as a verdict; (b) review is recorded as an event ("who, when, what changed"), not a bare checkbox (`validation.md` § "Reviewed, not just received").
 5. **Systems-faithfulness pass.** Three checks; report findings in the same format as step 3:
    - **Nesting expected by env-type but absent.** If §1's env-type field lists cloud (expect account → VPC → namespace nesting), embedded (app-core ↔ secure element), mobile (app sandbox ↔ hardware-backed keystore), or a hypervisor host (host ↔ guest ↔ container), and the DFD's trust-zone subgraphs are flat at the top level, flag it. Nesting patterns are in `references/dfd-mermaid.md` § "Nested subgraphs for sub-trust boundaries".
    - **Generic flow labels.** Any flow labeled `data`, `in`, `out`, `request`, `response`, `traffic`, or protocol-without-operation (`MQTT`, `HTTP`, `DICOM` alone) is a finding unless a matching `ASM#` says the protocol is proprietary / undocumented. The flow-naming convention (protocol + operation) and the standard-form table are in `references/dfd-mermaid.md` § "Conventions to keep things readable".
@@ -57,7 +57,7 @@ A single markdown punch list, grouped by severity. Use this structure even if a 
 
 **Blocking** covers the catalog's hardest failure modes: padded asset list, single-threat-per-element, generic mitigations, single-control rows on high-impact threats, threat cell that isn't title-plus-description, asymmetric coverage by trust level, mitigation table that doesn't match the threat table, aspirational DFD, trust-boundary-everywhere DFD, no-response-for-Accept, silent transference, CAPEC / CWE / ATT&CK without the chain, exposure inflation.
 
-**Should-fix** covers Q4 misses (model/reality conformance gaps, missing changelog, missing next-review trigger, missing open-questions), unverified IDs that parse correctly but should be checked against the live catalog.
+**Should-fix** covers Q4 misses (model/reality conformance gaps, missing changelog, missing next-review trigger, missing open-questions, a missing or perfunctory "What I couldn't know from the paste" block, review recorded as a bare checkbox rather than an event), unverified IDs that parse correctly but should be checked against the live catalog.
 
 **Nits** are formatting, link-rot, or stylistic issues that don't affect the model's usefulness.
 
