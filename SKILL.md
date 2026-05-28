@@ -1,179 +1,146 @@
 ---
 name: threat-modeler
-description: 'Use when the user asks the assistant to *produce* a threat model, security architecture review, attack-surface analysis, or "what can go wrong with this system" — typically against a paste of an architecture, design, spec, code, or component list — or when they name a methodology (STRIDE, LINDDUN, PASTA, STPA) and ask for design-time analysis of *their* system. Also use for regulatory threat-model deliverables (FDA premarket cybersecurity, IEC 81001-5-1, IEC 62443, ISO 26262 cyber). The trigger is the request to *produce an artifact*, not the mention of a term. Do **not** use for educational queries, definitions, methodology comparisons not tied to a specific system, coursework, pen-test planning, vulnerability scanning, incident response, SBOM generation, threat intel, CVE triage, or passing references to STRIDE / DFD / "attack surface" in unrelated discussions. When in doubt: is the user asking me to produce an artifact about a system they''ve described? If yes, use the skill; if no, answer directly.'
+description: 'Use when the user asks the assistant to *produce* a threat model, security architecture review, attack-surface analysis, or "what can go wrong with this system" — typically against a paste of an architecture, design, spec, code, or component list — or when they name a methodology (STRIDE, LINDDUN, PASTA, STPA) and ask for design-time analysis of *their* system. Also use for regulatory threat-model deliverables (FDA premarket cybersecurity, IEC 81001-5-1, IEC 62443, ISO 26262 cyber). The trigger is the request to *produce or facilitate analysis of an artifact*, not the mention of a term. Do **not** use for educational queries, definitions, methodology comparisons not tied to a specific system, coursework, pen-test planning, vulnerability scanning, incident response, SBOM generation, threat intel, CVE triage, or passing references to STRIDE / DFD / "attack surface" in unrelated discussions. When in doubt: is the user asking me to produce or work through an artifact about a system they''ve described? If yes, use the skill; if no, answer directly.'
 license: Apache-2.0
 compatibility: 'Produces a Markdown threat-model document; core workflow runs offline. Optional: MITRE catalog network access to verify CAPEC / CWE / CVE IDs; `check-jsonschema` CLI for TM-BOM / registry JSON validation; the `cvss` PyPI package (`pip install -r scripts/requirements.txt`) for `scripts/cvss-calc.py`. Portable across Claude.ai, Claude Code, and the API.'
 metadata:
   author: tmart234
-  version: 1.0.0
+  version: 1.1.0
   repository: https://github.com/tmart234/threat-model-claude-skill
 ---
 
 # Threat Modeler
 
-Produce a working threat model for an engineering team. State assumptions and proceed rather than interrogating. Ship a useful approximation rather than polishing. When STRIDE categorization is debatable, record the threat and move on. Before shipping, scan the draft against `references/manifesto.md` § "Failure-mode catalog" — padded asset lists, single-threat-per-element, generic mitigations like "apply RBAC", threat cells that aren't title-plus-description, mitigation table that doesn't match the threat table. A model with those shapes is worse than no model — it implies threats were considered when they weren't.
+**What this skill is for.** Produce a working threat model that helps an engineering team find and fix design issues — and drive the conversation a threat model exists to provoke. The artifact is a means, not the end: surface the assumptions, trust boundaries, and unmitigated gaps the team needs to argue about, name what depends on their judgment, and treat your output as a draft to feed back into dialogue, not a finished verdict. State assumptions and proceed rather than interrogating. Ship a useful approximation rather than polishing.
 
-**Minimum viable threat model.** For low-stakes systems (internal tool, no sector adversary, no regulator, no SOC handoff), the complete deliverable is: §1 with a DFD + a few assumptions, §2.1.a STRIDE-Per-Element using the **six-column minimum-viable threat table** (§ "Threat enumeration"), §3 with one response per threat, and the three-check Q4. That's a finished threat model — not a deficient one. §2.1.b/c/d, §2.2, §2.3, TM-BOM JSON, and the five escalation columns (`CAPEC / CWE / Persona / Event / Source`) are escalations the *system* pulls in (regulated, multi-tenant, safety-critical, sector-targeted), not defaults the skill imposes.
+**Refuse to ship hollow output.** A model that *looks* analyzed but wasn't is worse than no model — it implies threats were considered when they weren't. Before shipping, scan the draft against `references/manifesto.md` § "Failure-mode catalog" (padded asset lists, single-threat-per-element, generic mitigations like "apply RBAC", threat cells that aren't title-plus-description, exposure-inflated scoring, a mitigation table that doesn't match the threat table) and fix what you find. In Claude Code, the read-only `threat-model-critic` subagent (`agents/`) runs this pass independently — review-by-author is the weakest review.
 
-**Two workflows, one skill.** Workflow A below produces the threat model + TM-BOM JSON with **base CVSS vectors**. Workflow B (`references/risk-registry.md`), invoked *after* A is locked, runs an environmental-context interview and emits a **separate risk registry** with environmental scoring and residual-acceptance decisions. The threat model never carries environmental scoring.
+**Hypotheses, not findings.** Treat Q2 output as **hypothesized attack scenarios needing validation** by code review, testing, or red-teaming — not confirmed vulnerabilities. Any CAPEC / CWE / CVE / ATT&CK IDs are assistant-proposed and must be verified against the live catalog (`references/capec.md`); mark them unverified when offline. Design-time risk is **ordinal, not measured** (see § "Threat enumeration").
+
+**Minimum viable threat model.** For low-stakes systems (internal tool, no sector adversary, no regulator, no SOC handoff), the complete deliverable is: §1 with a DFD + a few assumptions, §2.1.a STRIDE-Per-Element using the six-column minimum-viable table, §3 with one response per threat, and the three-check Q4. That is a *finished* model. §2.1.b/c/d, §2.2, §2.3, TM-BOM JSON, and the five escalation columns are escalations the *system* pulls in (regulated, multi-tenant, safety-critical, sector-targeted) — not defaults the skill imposes.
+
+**Two workflows.** Workflow A (this file) produces the threat model + optional TM-BOM JSON with CVSS base vectors. Workflow B (`references/risk-registry.md`), invoked *after* A is locked and only on request, runs an environmental-context interview and emits a **separate** risk registry with environmental scoring and residual-acceptance decisions. The threat model never carries environmental scoring.
 
 ## Pick a mode
 
-- **Guided interview** — user said "help me threat model X" without a system description. Run §"Guided interview" to scope, then produce the model.
-- **Fast-path** — user pasted architecture, a DFD, a component list, a spec, code, or a description detailed enough to identify external entities, processes, data stores, and trust boundaries. Skip the interview, but **before drawing the DFD** pin down the four things from Round 1.5 (technology stack, environment type, environment ownership, physical/operational context). If any aren't in the artifact, state your inferred answer as a numbered assumption ("ASM3: assumed customer IT owns the on-prem network; correct if otherwise") and proceed.
-- **Update / extend** — user pasted an existing threat model. Treat their document as input: preserve existing IDs, only renumber on collision, mark new entries clearly (`T17 [new]`, `SR-014 [new]`), and run a Q4 model/reality conformance check first (`references/validation.md`). **Branch on the existing structure; never silently restructure** — the user's existing layout is usually load-bearing (it ties to a tracker, a regulator template, or a team convention):
-  - If it uses the Four Question Framework but not the three-stratum §2.1 / §2.2 / §2.3 split (most common): preserve their §2 structure, add new threats inline in their tables. Add `§2.x` subsections only if the user explicitly asks for the operational/strategic stratum. State once: "Keeping your existing §2 structure; new threats appended below."
-  - If it doesn't use the Four Question Framework at all (vendor template, Microsoft TMT export, Polarion table): match their structure, add entries in the same shape. If Q4 is hard to find, append a Q4 self-assessment in their style and say so.
-  - If it already uses the three-stratum hybrid: extend it in place.
-  - Match their ID-prefix conventions (`A1` for assets, `RR-001` for requirements) — the convention serves the team. If converting to the hybrid layout would be cleaner, *offer* it explicitly ("want me to keep §1/§2/§3/§4, or convert to the hybrid layout?"); don't impose it.
+- **Guided interview** — user said "help me threat model X" without a system description. Run § "Guided interview" to scope, then produce the model.
+- **Fast-path** — user pasted an architecture, DFD, component list, spec, or code detailed enough to identify external entities, processes, data stores, and trust boundaries. Skip the interview, but **before drawing the DFD** pin down the four things from Round 1.5. For anything not in the artifact, state your inferred answer as a numbered assumption (`ASM3: assumed customer IT owns the on-prem network; correct if otherwise`) and proceed.
+- **Update / extend** — user pasted an existing threat model. Treat their document as input: preserve existing IDs, renumber only on collision, mark new entries (`T17 [new]`), and run a Q4 conformance check first. **Branch on their structure; never silently restructure** — their layout is usually load-bearing (tied to a tracker, regulator template, or team convention). Branching rules and the per-template handling: `references/validation.md` § "Updating an existing model".
 
 ## Handling sensitive input
 
-Threat modeling invites users to paste architecture, identifiers, and credentials-adjacent material. Surface this guidance once at session start — so the user can decide what to share:
+Threat modeling invites users to paste architecture, identifiers, and credentials-adjacent material. State this once at session start, then proceed; don't re-prompt unless new pasted material reintroduces the concern.
 
 - **Redact before pasting** production credentials, API keys, customer PII / PHI, real patient identifiers, internal hostnames / IPs, signing-key fingerprints, internal-only URLs. Placeholders (`prod-db-1`, `<internal-host>`, `customer-X`) work just as well.
-- **Suspicious-string check.** If the pasted artifact contains anything resembling a JWT, base64 secret, AWS key (`AKIA…`), GitHub token (`ghp_…`), a connection string with embedded credentials, `BEGIN PRIVATE KEY`, or a real customer name — **stop, flag it, ask whether to redact or pause**. Don't silently echo the substring.
+- **Suspicious-string check.** If the artifact contains anything resembling a JWT, base64 secret, AWS key (`AKIA…`), GitHub token (`ghp_…`), a connection string with embedded credentials, `BEGIN PRIVATE KEY`, or a real customer name — **stop, flag it, ask whether to redact or pause**. Don't echo the substring.
 - **The produced threat model is itself sensitive** — it maps trust boundaries and unmitigated gaps. Default `Status` to `Draft / Internal`, state sensitivity in the header, recommend the same access controls as the design docs.
 - **If the user names a third party**, don't speculate about that party's vulnerabilities beyond public advisories.
 
-State once per session, then proceed; don't re-prompt unless new pasted material reintroduces the concern.
-
 ## The Four Question Framework
 
-Every threat model answers four questions, in order (Shostack; adopted by the Threat Modeling Manifesto):
+Every threat model answers four questions, in order (Shostack; adopted by the Threat Modeling Manifesto). Don't skip Q4 — it's the most-skipped step.
 
 1. **What are we working on?** → System decomposition + DFD with trust boundaries.
 2. **What can go wrong?** → Threat enumeration.
-3. **What are we going to do about it?** → A response (Mitigate / Eliminate / Transfer / Accept) for each threat, with concrete controls for "Mitigate" and derived security requirements.
+3. **What are we going to do about it?** → A response (Mitigate / Eliminate / Transfer / Accept) per threat, with concrete controls for "Mitigate" and derived security requirements.
 4. **Did we do a good enough job?** → A self-assessment plus open questions.
-
-Treat the output of Q2 as **hypothesized attack scenarios, not confirmed vulnerabilities** — they need validation by code review, testing, or red-teaming. Any CAPEC / CWE / CVE / ATT&CK IDs cited are likewise assistant-proposed and must be verified against the live catalog (`references/capec.md`). Don't skip Q4.
 
 ## Guided interview
 
 Cluster questions; don't fire one at a time. Two or three turns of clustered questions is the target.
 
-**Round 1 — Scope and system understanding (Q1).** Capture: a one-paragraph system description; external entities (users, other systems, third parties); major processes; data stores; where trust boundaries sit (network, process, privilege, tenant, physical); and the sensitive data flowing through. If one or two data classes dominate the threat picture, name them — they seed the data-centric supplement (`references/data-centric.md`).
+**Round 1 — Scope (Q1).** Capture: a one-paragraph system description; external entities; major processes; data stores; where trust boundaries sit (network, process, privilege, tenant, physical); and the sensitive data flowing through. If one or two data classes dominate the threat picture, name them — they seed the data-centric supplement (`references/data-centric.md`). The §1 fields in `assets/threat-model-template.md` are the structured form of this (actor-type, storage-type, `data_sensitivity`, scope-classification enums); fill them from the description, and where the user doesn't volunteer a value, infer a plausible default and record it as a numbered assumption (`ASM#`). Enum definitions: `references/tm-bom.md` § "Field-by-field mapping".
 
-The §1 fields in `assets/threat-model-template.md` are the structured form of this — including the actor-type, storage-type, `data_sensitivity`, and scope-classification (`business_criticality` / `exposure` / `tier`) enums that the OWASP TML TM-BOM requires and that are useful for prioritization in any case. Fill them from the description; where the user doesn't volunteer a value, infer a plausible default and record it as a numbered assumption (`ASM#`). Enum definitions: `references/tm-bom.md` § "Field-by-field mapping".
+**Industry pack load rule (required when present and applicable).** If `industries/<X>/domain-notes.md` exists **and** the system is in domain `X` (per the pack's README triggers), the pack loads automatically — its §1 fields, default layer mix, regulator list, crosswalks, and asset/actor framing apply. Today's bundled pack is `industries/medical/` (medical devices, PACS / RIS / VNA, DICOM- / HL7-adjacent services, IoMT, FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR submissions). Start at `industries/medical/README.md`. For non-medical systems, no medical pack loads.
 
-**Industry pack load rule — required when present and applicable, not opt-in.** If `industries/<X>/domain-notes.md` exists in the skill **and** the system is in domain `X` (per the pack's README triggers), the pack loads — its §1 fields, default layer mix, regulator list, regulatory crosswalks, and asset/actor framing apply automatically. Today's bundled pack is `industries/medical/`: load for medical devices, PACS / RIS / VNA, DICOM- or HL7-adjacent services, IoMT clinical environments, and FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR submissions. Start at `industries/medical/README.md`; `industries/medical/regulations.md` carries the per-regulation clause crosswalks (FDA § 524B, FDA 2023, IEC 81001-5-1, IEC 62304, ISO 14971, AAMI TIR57, HIPAA Security Rule, MDR / IVDR, MDCG 2019-16) that drive §1 prose, §3 `SR-###` labeling, and §4 next-review-trigger wording — it loads with the pack, since medical devices are regulated by default. For non-medical systems, no medical pack loads.
+**Round 1.5 — Technology, environment, ownership (Q1, before the DFD).** This turns a generic DFD into one that reflects *this* system; skipping it is how trust boundaries get missed. Fill the template's "Technology stack and environment" section — four things, none optional:
 
-**Round 1.5 — Technology, environment, and ownership (Q1, before the DFD).** This round turns a generic DFD into one that reflects this system in its environment; skipping it is how trust boundaries get missed. Fill the template's "Technology stack and environment" section — four things, none optional:
+- **Protocols and runtimes** — cite protocol + operation per flow (`POST /v1/orders`, `FC03 Read Holding`, `C-STORE`); generic labels hide threats. Note each process's runtime/host, IdP, and secrets store. Before threats, for each named tech: name a known attack class / CVE family, look it up, or record `ASM-research: <component>`.
+- **Environment type per zone** — cloud / on-prem enterprise / embedded-IoT / OT-ICS / mobile / hybrid.
+- **Ownership per zone** — who can change configuration, run the patch cycle, control IAM (vendor, customer, end-user, cloud provider, SaaS). Mark it in each DFD subgraph label; if an owner isn't named, record an assumption.
+- **Physical / operational context** — where the host lives, tamper protections, exposed debug / USB / removable-media ports, network exposure (air-gapped / segmented / DMZ / internet-facing).
 
-- **Protocols and runtimes.** Cite protocol + operation per flow (`POST /v1/orders`, `FC03 Read Holding`, `C-STORE`) — generic labels hide threats; convention in `references/dfd-mermaid.md` § "Conventions". Note each process's runtime/host, IdP, and secrets store. Before threats, for each named tech: name a known attack class / CVE family, look it up, or record `ASM-research: <component>` — generic STRIDE against unfamiliar protocols without that flag reads as competence and isn't.
-- **Environment type per zone** — cloud / on-prem enterprise / embedded-IoT / OT-ICS / mobile / hybrid. Boundary patterns differ sharply by type.
-- **Ownership per zone** — who can change configuration, run the patch cycle, control IAM (vendor, customer, end-user, cloud provider, mobile-OS vendor, SaaS). Ownership ≠ data custody ≠ legal accountability. Mark it in each DFD subgraph label; if an owner isn't named, record an assumption and proceed.
-- **Physical and operational context** — where the host lives, tamper protections (secure boot, SE / TEE), exposed debug / USB / removable-media ports, network exposure (air-gapped / segmented / DMZ / internet-facing).
+Conventions: `references/dfd-mermaid.md`. Per-environment boundary/protocol catalog: `references/environments.md`. When several devices share one physical space (clinical room, plant-floor cabinet, vehicle cabin), plan a cyber-physical attack-path pass (`references/methodologies.md` § "Risk-prioritized cyber-physical attack paths").
 
-Per-environment boundary and protocol catalog: `references/environments.md`. When several devices share one physical space (clinical room, plant-floor cabinet, vehicle cabin, robotics cell), one device's RF / acoustic / power surface can reach another — plan a cyber-physical attack-path pass (`references/methodologies.md` § "Risk-prioritized cyber-physical attack paths").
+**Round 2 — Context that shapes threats.** Cover: **threat personas** (who attacks and why — capture at least one; default to `external-anonymous` + `internal-user` when the user gives nothing); **safety implications** (if any plausible worst case is physical harm, the system needs an STPA hazard analysis — `references/stpa.md`); **regulatory constraints and sector** (determines ISAC / regulator framing — `references/methodologies.md`); **existing security controls** assumed in place. Persona fields and enums: the §1 personas table in the template.
 
-**Round 2 — Context that shapes threats.** Cover:
-
-- **Threat personas** — who would attack this and why. Capture at least one (more if the system faces distinct adversaries — a malicious insider and an external attacker are different personas). The §1 personas table in the template lists the per-persona fields and their enums (`skill_level`, `access_level`, `applicability_to_org`, `is_person`, `malicious_intent`); a one-line answer per persona is enough. When the user gives nothing, default to the starter set `external-anonymous` + `internal-user` (both defined in the template).
-- **Safety implications** — if any plausible worst case is physical harm, the system needs an STPA hazard analysis (`references/stpa.md`); physical-harm severity lives in STPA hazards (`H-#`) cross-referenced from threat rows, not in the row's `C/I/A` flags.
-- **Regulatory constraints and sector** — the sector determines which ISAC and regulator framing apply (`references/methodologies.md`).
-- **Existing security controls** already assumed in place.
-
-If something's still missing after Round 2, ask one focused round — but err on stating assumptions and proceeding. After Round 2 you should have enough to draft the DFD and pick supplements from §"Picking supplements" below.
+If something's still missing after Round 2, ask one focused round — but err on stating assumptions and proceeding.
 
 ## Producing the threat model
 
-Output a single markdown document. Default to a single document; only split into linked documents if the user asks. Use Mermaid for the DFD. **Copy `assets/threat-model-template.md` and fill it in** rather than rebuilding the skeleton — the template carries the full structure (header metadata, scope-classification table, DFD element catalog, trust-boundary table, threat-personas table, the §2.1 / §2.2 / §2.3 tables, mitigation table, risk register, derived requirements, Q4 checklist, changelog).
+Output a single markdown document (split into linked docs only if asked). **Copy `assets/threat-model-template.md` and fill it in** rather than rebuilding the skeleton — it carries the full structure.
 
-**Artifact taxonomy (MITRE Threat Modeling Playbook §2.4.6).** A complete deliverable is *four* artifact types, not one — place each finding where the people who act on it will see it:
+**Artifact taxonomy (MITRE Threat Modeling Playbook §2.4.6).** A complete deliverable is *four* artifact types — place each finding where the people who act on it will see it: (1) **process documentation** (this markdown), (2) **ticketing system** (every threat becomes a tracked work item — the *exit point*; the markdown's IDs cross-reference back), (3) **diagrams** (DFDs, sequence/state, attack trees), (4) **threat table / register** (§2 / §3 tables; the TM-BOM JSON is its structured form). A threat that lives only in the markdown never gets triaged. Cross-reference explicitly.
 
-1. **Process documentation** — the markdown this skill produces (scope, assumptions, how threats were found, re-review trigger).
-2. **Ticketing system** — every threat becomes a tracked work item (Jira, Polarion, GitHub Issues, ServiceNow). This is the *exit point* from threat modeling; the markdown's `T#` / `V#` / `PR#` / `SR-###` IDs cross-reference back.
-3. **Diagrams** — DFDs, sequence / state diagrams, attack trees; embed inline when small, link out when large or separately maintained.
-4. **Threat table / register** — the §2 / §3 tables (the TM-BOM JSON is its structured form); link a spreadsheet / DB export for systems with hundreds of threats.
+**Q2 has two axes — keep them separate.** A **generation hybrid** (which centric methods you walk: flow-centric default plus data / asset / user-needs / process / code as warranted) *finds* threats; a **three-stratum output frame** (§2.1 Contextual / §2.2 Operational / §2.3 Strategic) *organizes* them. §2.1 carries the generation passes — **§2.1.a** flow-centric STRIDE (always), **§2.1.b** a supplementary entry-point pass, **§2.1.c** privacy / AI, **§2.1.d** top-threat trees — and is always present. §2.2 (ATT&CK / detection / CAPEC → CWE chain) and §2.3 (sector / regulator / named-adversary) are added only when the team will use them. Generation-vs-characterization framing: `references/centric-methods.md`; system-type matrix: `references/methodologies.md`.
 
-A threat that lives only in the markdown never gets triaged; one that lives only in the tracker won't survive the next model revision. Cross-reference explicitly — that's what the ID conventions below are for.
+**Default scaffold rule.** Add content to a §2 subsection when you have something to say; omit it otherwise. No "not applicable" stubs. The three-stratum frame (Tatam et al. 2021) is *available scaffolding*, not a coverage quota.
 
-The four top-level sections are fixed (Q1 / Q2 / Q3 / Q4). Q2 has two organizing axes — keep them separate. A **generation hybrid** (which centric methods you walk: flow-centric default plus data / asset / user-needs / process / code as warranted) *finds* threats; a **three-stratum output frame** (§2.1 Contextual / §2.2 Operational / §2.3 Strategic) *organizes* them. The first is the engine; the second is the file layout. §2.1 carries the generation passes — **§2.1.a** flow-centric STRIDE (always), **§2.1.b** a supplementary entry-point pass (data / asset / user-needs / process / code, one or several), **§2.1.c** privacy / AI, **§2.1.d** top-threat trees — and is always present. §2.2 (ATT&CK / detection / CAPEC → CWE chain) and §2.3 (sector / regulator / named-adversary) are added only when the team will use them. Generation-vs-characterization framing: `references/centric-methods.md`.
+**Threats span strata, mitigations don't.** Threats live in §2.1 / §2.2 / §2.3 with one shared ID space and one risk scale. §3 produces a single prioritized mitigation table over all of them — never duplicate a threat across strata; cross-reference.
 
-**Default scaffold rule.** Add content to a §2 subsection when you have something to say. Omit any subsection (including §2.1.b/c/d) when you don't. No "not applicable" stubs. The three-stratum frame (Tatam et al. 2021) is *available scaffolding*, not a coverage quota. Background and system-type matrix: `references/methodologies.md` § "The hybrid layout".
-
-**Threats span strata, mitigations don't.** Threats live in §2.1 / §2.2 / §2.3 with one shared ID space and one risk scale. §3 produces a single prioritized mitigation table over all of them — never duplicate a threat across strata, cross-reference instead.
-
-ID conventions to keep cross-stratum references unambiguous (one prefix per namespace, chosen so single-letter prefixes can't be misread as truncations of multi-letter ones):
+**ID conventions** (one prefix per namespace, chosen so single-letter prefixes can't be misread as truncations):
 
 - Assets in §1: `AS1`, `AS2`, …
-- Assumptions in §1: `ASM1`, `ASM2`, … (avoid bare `A1` — confusable with `AS1`). The §1 Assumptions block is the model's **assumptions register** (MITRE Playbook §2.4.6 deliverable) — place it after Scope, before the asset/trust-level tables. Every `ASM#` in §2 / §3 prose must resolve here; revisions reflected in the §4 changelog.
+- Assumptions in §1: `ASM1`, `ASM2`, … (the §1 Assumptions block is the model's **assumptions register** — place it after Scope, before the asset/trust tables; every `ASM#` in §2 / §3 must resolve here).
 - Flow-centric STRIDE threats: `T1`, `T2`, …
-- Supplementary entry-point findings: `V1`, `V2`, … (data / asset / user-needs / process / code-centric — use `V` regardless of pass type, with the pass type recorded in the row; avoid `A#` since it collides with assets)
+- Supplementary entry-point findings: `V1`, `V2`, … (pass type recorded in the row)
 - Privacy / LINDDUN / AI-ML findings: `PR1`, `PR2`, …
 - Mitigations / derived requirements: `SR-001`, `SR-002`, …
-- ATT&CK / CAPEC / CWE / CVE: cite the upstream ID directly
+- ATT&CK / CAPEC / CWE / CVE: cite the upstream ID directly.
 
 ## DFD
 
-Use Mermaid `flowchart LR` (or `TD`). Render every trust-boundary subgraph with a dashed border (required, not optional) and label it with owner, environment type, and trust level. Element-shape map, the exact `classDef`/`class` lines, the per-subgraph `style` alternative for single-zone diagrams, labeling format, and worked examples: `references/dfd-mermaid.md`. Per-environment patterns that drive *which* subgraphs you draw: `references/environments.md`.
+Use Mermaid `flowchart LR` (or `TD`). Render every trust-boundary subgraph with a dashed border (required) and label it with owner, environment type, and trust level. Element-shape map, exact `classDef`/`class` lines, labeling format, worked examples: `references/dfd-mermaid.md`. Per-environment patterns: `references/environments.md`.
 
 Three rules, applied in order:
 
-1. **Every element belongs to exactly one zone subgraph.** A floating element with no zone is a missing trust boundary. If an entity is genuinely outside any controlled zone (an attacker on the public internet), put it in an explicit `Untrusted` subgraph.
-2. **Nest subgraphs for trust-boundaries-within-trust-boundaries.** Cloud account / VPC / subnet, Windows host / VM / container, embedded device / secure element, mobile device / app sandbox / hardware keystore. Pattern: `references/dfd-mermaid.md` § "Nested subgraphs for sub-trust boundaries".
-3. **Reconcile the DFD against §1 before threat enumeration.** Every asset and trust boundary mentioned in §1 prose must appear in the DFD. If §1 names something the DFD doesn't show, fix the DFD — don't quietly drop the element.
+1. **Every element belongs to exactly one zone subgraph.** A floating element is a missing trust boundary. An entity outside any controlled zone (an attacker on the public internet) goes in an explicit `Untrusted` subgraph.
+2. **Nest subgraphs for trust-boundaries-within-trust-boundaries** (cloud account / VPC / subnet; host / VM / container; device / secure element; mobile / app sandbox / keystore).
+3. **Reconcile the DFD against §1 before threat enumeration.** Every asset and trust boundary named in §1 prose must appear in the DFD. If §1 names something the DFD doesn't show, fix the DFD.
 
-A single diagram with 5–15 elements is usually right; for larger systems produce a Level-0 (context) diagram and one or more Level-1 (decomposed) diagrams rather than one unreadable mess.
+A single diagram with 5–15 elements is usually right; for larger systems produce a Level-0 context diagram plus Level-1 decomposed diagrams.
 
 ## Threat enumeration
 
-The contextual core is **STRIDE-Per-Element on the DFD**. Use STRIDE generatively as a per-element prompt — don't argue about which cell a finding belongs in. Read `references/stride-prompts.md` before enumerating: applicability table, category prompts, element-is-the-victim framing, Per-Element vs Per-Interaction choice.
+The contextual core is **STRIDE-Per-Element on the DFD**. Use STRIDE generatively as a per-element prompt — don't argue about which cell a finding belongs in. Read `references/stride-prompts.md` before enumerating (applicability table, category prompts, Per-Element vs Per-Interaction). Threats follow data flow, cluster around trust boundaries *and* complex parsers. Walk across trust boundaries first; don't skip a threat because it's not the category you're walking — write it down.
 
-For each DFD element, walk the STRIDE categories that apply. Threats follow data flow, not control flow, and cluster around trust boundaries *and* complex parsers (deserializers, image decoders, structured-document parsers). Write each threat cell as `**Title**: description.` — a ≤6-word noun-phrase title (e.g. *Session token replay*; not the bare STRIDE category, which is already in the STRIDE column), then 1–2 sentences naming who does what, against which element, with what effect. No paragraphs, no unstructured sentences with no title. Same format for §2.1.b's `Threat / Vector` and §2.1.c's `Threat`. Per-element category prompts: `references/stride-prompts.md` § "Category prompts".
+Write each threat cell as `**Title**: description.` — a ≤6-word noun-phrase title (e.g. *Session token replay*; not the bare STRIDE category), a colon, then 1–2 sentences naming who does what, against which element, to what end. No paragraphs, no titleless sentences. Same format for §2.1.b's `Threat / Vector` and §2.1.c's `Threat`.
 
-**Two table shapes — pick by stakes.** The threat table has a minimum-viable shape and an escalation shape. Use one shape consistently across §2.1.a / §2.1.b / §2.1.c — don't add columns the system doesn't need, don't drop columns it does.
+**Design-time risk is ordinal, not measured.** Each threat carries a CVSS base **vector** — it records the reasoning (reach, privilege, impact) in an auditable, standard form. But a threat is a *hypothesis*, so the human-facing tables show a **qualitative severity band** (Critical / High / Medium / Low), not a decimal: a `9.1` implies a measurement precision a design-time guess doesn't have. Emit the vector; let `scripts/cvss-calc.py` map it to a band. Decimal scores belong only to the machine-readable TM-BOM (a tooling contract) and to the *verified*, deployment-specific Workflow B pass. Per-metric definitions and the vector→band rationale: `references/risk-rating.md`.
+
+**Two table shapes — pick by stakes.** Use one shape consistently across §2.1.a / §2.1.b / §2.1.c.
 
 **Minimum-viable table (default for low-stakes systems):**
 
-| ID | Element | STRIDE | Threat | Vector | Score |
-|----|---------|--------|--------|--------|-------|
-| T1 | Auth Service (P1) | S | **Session token replay**: An attacker replays a captured session token across the trust boundary to take over an authenticated session. | CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N | 9.1 |
+| ID | Element | STRIDE | Threat | Vector | Severity |
+|----|---------|--------|--------|--------|----------|
+| T1 | Auth Service (P1) | S | **Session token replay**: An attacker replays a captured session token across the trust boundary to take over an authenticated session. | CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N | Critical *(provisional)* |
 
-- **Vector** — full CVSS 3.1 (or 4.0) base vector. Emit the string; **don't compute the score in your head**. Per-metric definitions: `references/risk-rating.md` § "CVSS 3.1 base vector".
-- **Score** — populated by `python3 scripts/cvss-calc.py --batch <tm-bom>.json --write` after enumeration (also fills TM-BOM `risks[]`). Single-vector spot-check: `python3 scripts/cvss-calc.py "<vector>"`. Dependency: `pip install -r scripts/requirements.txt`.
-- Safety hazards: cross-reference a `H-#` (STPA section, `references/stpa.md`) in the `Element` cell when a threat triggers a hazard — physical-harm severity isn't in the vector.
+- **Vector** — full CVSS 3.1 (or 4.0) base vector. Emit the string; don't compute in your head. Scoring honesty (don't inflate `AV:N/AC:L/PR:N` on every row): `references/risk-rating.md` § "CVSS 3.1 base vector".
+- **Severity** — the qualitative band from `python3 scripts/cvss-calc.py "<vector>"` (which prints e.g. `Critical`). Run `--batch <tm-bom>.json --write` after enumeration to populate the TM-BOM's numeric fields. Mark the column *(provisional)* — these are unvalidated hypotheses.
+- Safety hazards: cross-reference an `H-#` (STPA section, `references/stpa.md`) in the `Element` cell when a threat triggers a hazard.
 
-**Escalation table — add `CAPEC | CWE | Persona | Event | Source` between `Threat` and `Vector`** when the system warrants them: a TM-BOM will be emitted (all five populate the schema), §2.2 operational stratum is produced (the CAPEC → CWE → ATT&CK chain needs them), or the system is regulated / safety-critical / multi-tenant / sector-targeted.
+**Escalation table — add `CAPEC | CWE | Persona | Event | Source` between `Threat` and `Vector`** when the system warrants it (a TM-BOM will be emitted, §2.2 is produced, or the system is regulated / safety-critical / multi-tenant / sector-targeted). Pick the CAPEC first, then cite its primary Base-level CWE; confirm each pattern matches *this* threat and verify against the live MITRE catalog (mark unverified if offline). `Persona` = symbolic name from §1; `Event` = ≤6-word verb phrase; `Source` = `adversary / human_error / failure / events_beyond_org_control`. Details: `references/capec.md`, `references/risk-rating.md`.
 
-| ID | Element | STRIDE | Threat | CAPEC | CWE | Persona | Event | Source | Vector | Score |
-|----|---------|--------|--------|-------|-----|---------|-------|--------|--------|-------|
-| T1 | Auth Service (P1) | S | **Session token replay**: … | CAPEC-60 (Reusing Session IDs) | CWE-294 | external-anonymous | session takeover | adversary | CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N | 9.1 |
+§3 sorts threats by **severity band** (Critical → High → Medium → Low), with STPA hazard linkage as the tiebreak. Avoid DREAD. Environmental / residual scoring is **not** here — it lives in the separate risk registry (Workflow B).
 
-- **CAPEC + CWE** — the attack pattern and the weakness it exploits. Don't pick CWE independently: pick the CAPEC, then cite the primary Base-level CWE from its Related Weaknesses. **Don't lift IDs from reference tables or worked examples** — confirm each pattern's definition matches *this* threat, then verify against the live MITRE catalog (mark unverified if offline). CWE selection, confirm-and-verify discipline, abstraction levels, domain-protocol fallback: `references/capec.md`.
-- **Persona** — symbolic name from the §1 personas table (`threats[].threat_persona`).
-- **Event** — ≤6-word verb phrase for *what happens* (`threats[].event`): *"session takeover"*, *"PHI exfiltration"*.
-- **Source** — enum `adversary / human_error / failure / events_beyond_org_control` (`threats[].sources`). Most threats are `adversary`; STPA non-adversarial scenarios are `human_error` or `failure`.
-
-§3 sorts threats by base CVSS score (descending) from the `Score` column, with STPA hazard linkage as the tiebreak — no standalone "Risk" column. Avoid DREAD. The OWASP TML schema's required `risks[].likelihood / impact / level / score` fields are populated by `scripts/cvss-calc.py --batch <tm-bom>.json --write` per the mapping in `references/risk-rating.md` § "Translation to TM-BOM `risks[]` enums". Environmental / residual scoring is **not** in §2 / §3 / the TM-BOM — it lives in the separate risk registry, produced by workflow B (`references/risk-registry.md`) after the threat model is locked.
-
-Iteration tactics: walk across trust boundaries first (highest-value threats live there); start with whatever crosses the outermost boundary; don't skip a threat because it's not the category you're walking (write it down); every recorded threat ends up in the team's tracker. Full catalog: `references/stride-prompts.md` § "Enumeration tactics".
-
-For the top 3–5 highest-risk threats, consider a threat tree showing how it could be realized. One Mermaid tree per top threat is plenty.
+For the top 3–5 highest-severity threats, consider one Mermaid threat tree each.
 
 ## Mitigations and Q4
 
-Each threat gets exactly one response: **Mitigate**, **Eliminate**, **Transfer**, or **Accept**. For "Mitigate", give a **layered stack of concrete controls** — typically 2–6 per threat, scaled to stakes; a single-control row on a threat crossing a trust boundary with `C,I,A` impact is a finding. **Order the stack Protect first**, then Detect / Respond / Recover as compensating layers — not four equal partners. Map each control to the violated property (STRIDE → property → mitigation). Three control-quality rules — prefer built-ins over custom, name the cryptographic suite not the class, optional NIST SP 800-53 r5 family tag — plus the Protect / Detect / Respond / Recover balance rule: `references/stride-prompts.md` § "Choosing the right primitive" and § "NIST CSF function".
+Each threat gets exactly one response: **Mitigate**, **Eliminate**, **Transfer**, or **Accept**. For "Mitigate", give a **layered stack of concrete controls** (typically 2–6, scaled to stakes), ordered **Protect first**, then Detect / Respond / Recover. A single-control row on a threat crossing a trust boundary with `C,I,A` impact is a finding. Name the actual mechanism and the cryptographic suite (TLS 1.3 / mTLS, AES-256-GCM, Ed25519, Argon2id) — "apply RBAC" / "use encryption" is a placeholder, not a control. Map each control to the violated property. Control-quality rules and the P/D/R/R balance: `references/stride-prompts.md`.
 
-**Avoid silent transference and silent acceptance.** The most-common anti-pattern in real threat models (MITRE Playbook §2.5): closing a threat by handing residual risk to someone else (deployer, operator, customer, HDO) without naming the someone, the threats covered, or the controls they own. *"Install on a secure network"* and *"assumes a hardened environment"* are silent transfers. Every `Transfer` row names the receiving party, the threats transferred (`T#` IDs), and the concrete control the receiver must implement; every `Accept` row records `{rationale, decision_maker, decided_at}`. Defensive assumptions about another party's environment go in the §1 assumptions register as `ASM#`, not in the mitigation column. See `references/manifesto.md` § "Anti-patterns".
+**Avoid silent transference and silent acceptance** — the most common anti-pattern in real models (MITRE Playbook §2.5). *"Install on a secure network"* and *"assumes a hardened environment"* are silent transfers. Every `Transfer` names the receiving party, the threats transferred (`T#` IDs), and the concrete control the receiver must implement; every `Accept` records `{rationale, decision_maker, decided_at}`. Defensive assumptions about another party's environment go in the §1 assumptions register as `ASM#`, not in the mitigation column. Framing: `references/manifesto.md` § "Anti-patterns".
 
-**§2.2 operational stratum** — when produced, layers ATT&CK / kill-chain / CVE / detection notes onto §2.1 threats. CAPEC and CWE come from the §2.1 row; don't duplicate. STRIDE → CAPEC → CWE → ATT&CK → D3FEND → SR-### is the full design-time-to-defense chain when §2.2 is in scope (skip D3FEND for minimum-viable models with no §2.2): `references/capec.md`.
+**§2.2 operational stratum** (when produced) layers ATT&CK / kill-chain / CVE / detection onto §2.1 threats; CAPEC and CWE come from the §2.1 row. The full chain STRIDE → CAPEC → CWE → ATT&CK → D3FEND → SR-### must actually connect — a CAPEC column with no `SR-###` closing the CWE is decorative (`references/capec.md`).
 
-Derive security requirements from mitigations. Each is testable, importable into a tracker, and **names how it's verified** (test ID, integration suite, audit step, manual checklist, runbook drill). An SR with no verification activity is unverified; QE / regulator-facing reviewers will flag it. Format example: `assets/threat-model-template.md` § "Derived security requirements".
+Derive security requirements from mitigations. Each is testable, importable into a tracker, and **names how it's verified** (test ID, integration suite, audit step, runbook drill). An SR with no verification activity is unverified.
 
-**Q4 — minimum viable.** Three checks (full checklists in `references/validation.md`):
-
-1. **Model/reality conformance** — does the diagram match what was built or planned?
-2. **Every threat has a response** — Mitigate / Eliminate / Transfer / Accept, each tracked in the team's bug system.
-3. **Every present section is populated** — no empty subsections, no stratum stubs.
-
-Plus: open questions / assumptions still to validate, and a **next review trigger** — at least one concrete trigger (architecture change above a threshold, new criticality-level dependency, security incident in the system or sector, ≥12-month time elapsed, regulatory update; bare "annually" alone is weak — template header lists candidates). Record in §4 *and* template header so the TM is bound to a re-review event. Q4 is the most-skipped step. Don't skip it.
+**Q4 — minimum viable.** Three checks (full checklists: `references/validation.md`): (1) **model/reality conformance** — does the diagram match what was built or planned? (2) **every threat has a response** — each tracked in the team's bug system; (3) **every present section is populated** — no empty subsections. Plus open questions still to validate, and a **next review trigger** (architecture change above a threshold, new criticality-level dependency, security incident, ≥12-month elapse, regulatory update — bare "annually" is weak). Record in §4 *and* the template header.
 
 ## Picking supplements
 
-Two axes — keep them separate (canonical generation-vs-characterization framing: `references/centric-methods.md`). **Generation passes** (`Gen`) walk a new surface and *find* threats — land in §2.1.b/c/d. **Characterization layers** (`Char`) reframe or extend threats §2.1 already produced — land in §2.2 / §2.3 or as diagram supplements. The system-type matrix in `references/methodologies.md` § "Decision matrix" is the cheat sheet.
+Two axes — keep them separate. **Generation passes** (`Gen`) walk a new surface and *find* threats → §2.1.b/c/d. **Characterization layers** (`Char`) reframe threats §2.1 already produced → §2.2 / §2.3 or diagram supplements. Cheat sheet: `references/methodologies.md` § "Decision matrix".
 
 | Supplement | Axis | When | §2 slot | Reference |
 |---|---|---|---|---|
@@ -191,33 +158,29 @@ Two axes — keep them separate (canonical generation-vs-characterization framin
 | PASTA stage 1 (business impact) | Char | Executive sign-off or regulator-requested executive risk view | §2.3 | `references/methodologies.md` § PASTA |
 | OCTAVE / VAST reference | Char | Part of org / portfolio-level program (not per-system) | §2.3 | `references/methodologies.md` |
 
-**STPA — methodology-level supplement, not a centric pass.** Load whenever any plausible worst case is physical harm (medical, ICS, automotive, aerospace, robotics, dangerous IoT). Runs alongside flow-centric + STRIDE, adding hazard scenarios that cross-reference threats and capture non-adversarial safety failures STRIDE misses. STRIDE keeps the cyber-only surface (telemetry, OTA, admin UI, audit) where STPA under-covers. Deep dive: `references/stpa.md`.
+**STPA — methodology-level supplement, not a centric pass.** Load whenever any plausible worst case is physical harm (medical, ICS, automotive, aerospace, robotics, dangerous IoT). Runs alongside flow-centric + STRIDE, adding hazard scenarios that cross-reference threats and capture non-adversarial safety failures STRIDE misses. Deep dive: `references/stpa.md`.
 
-**Industry packs.** When the skill has `industries/<X>/` and the system is in domain `X`, the pack's default layer mix overrides these generic defaults — see `industries/<X>/README.md`. Today: `industries/medical/`. Environment patterns (embedded / IoT / OT / cloud-native / AI-ML / third-party): `references/environments.md` § "Domain notes".
+**Industry packs.** When `industries/<X>/` exists and the system is in domain `X`, the pack's default layer mix overrides these generic defaults (`industries/<X>/README.md`). Today: `industries/medical/`. Environment patterns: `references/environments.md` § "Domain notes".
 
 ## References
 
 Read on demand. Each file declares its own canonical home and `Related:` cross-links — don't duplicate their content back into output.
 
-- **Methodology & framing**: `methodologies.md` (three-stratum, system-type decision matrix, STRIDE supplement methods, sector ISAC / regulator lists), `centric-methods.md` (entry-point taxonomy, generation vs characterization), `manifesto.md` (principles + the failure-mode catalog), `validation.md` (Q4 deep dive, Shostack checklists, third-party-code threats).
-- **Generation passes**: `stride-prompts.md` (STRIDE prompts, Per-Element vs Per-Interaction, enumeration tactics, mitigation tables, NIST CSF + 800-53 axes), `data-centric.md` (NIST SP 800-154), `capec.md` (STRIDE → CAPEC → CWE → ATT&CK → D3FEND chain), `stpa.md` (safety+security joint hazard analysis — load when worst case is physical harm).
-- **Diagrams & environment**: `dfd-mermaid.md` (DFD-to-Mermaid, dashed / nested subgraphs, flow-naming convention), `non-dfd-models.md` (sequence / swim-lane / state), `environments.md` (per-environment trust-boundary patterns, ownership taxonomy).
-- **Scoring & emission**: `risk-rating.md` (CVSS 3.1 base vector, §3 sort, TM-BOM `risks[]` translation, OWASP-RR / DREAD notes), `risk-registry.md` (workflow B environmental + residual), `tm-bom.md` (load only when emitting a TM-BOM), `examples.md` (OWASP TML pointer).
+- **Methodology & framing**: `methodologies.md`, `centric-methods.md`, `manifesto.md` (principles + failure-mode catalog), `validation.md` (Q4 deep dive, model-update branching, Shostack checklists).
+- **Generation passes**: `stride-prompts.md`, `data-centric.md` (NIST SP 800-154), `capec.md` (STRIDE → CAPEC → CWE → ATT&CK → D3FEND chain), `stpa.md`.
+- **Diagrams & environment**: `dfd-mermaid.md`, `non-dfd-models.md`, `environments.md`.
+- **Scoring & emission**: `risk-rating.md` (CVSS base vector → severity band, §3 sort, TM-BOM enum derivation), `risk-registry.md` (Workflow B), `tm-bom.md` (load only when emitting a TM-BOM), `examples.md`.
 
-Assets in `assets/`: threat-model and risk-registry templates and worked starters, plus the OWASP TML (v1.0.2) and risk-registry JSON schemas for `check-jsonschema` validation. Scripts in `scripts/`: `cvss-calc.py` wraps the `cvss` PyPI library (`pip install -r scripts/requirements.txt`; `--test` for self-test) — both workflows call it for deterministic scoring.
+Assets in `assets/`: threat-model and risk-registry templates and worked starters, plus the OWASP TML (v1.0.2) and risk-registry JSON schemas. Scripts in `scripts/`: `cvss-calc.py` wraps the `cvss` PyPI library (`pip install -r scripts/requirements.txt`; `--test` for self-test).
 
-**Industry packs.** Self-contained verticals under `industries/<industry>/`. A pack exists when `industries/<X>/domain-notes.md` is present; when present, it loads whenever the system is in domain `X` — required at modeling time, no opt-out. "Optional" applies only at the repo level: deleting `industries/` leaves a working general-purpose modeler. Worked example: `industries/medical/` (medical devices / PACS / DICOM / IoMT); entry point `industries/medical/README.md`. Adding a vertical: repo README.
+## Workflow B — risk registry (environmental scoring, separate artifact)
 
-## Workflow B — Risk registry pass (environmental scoring, separate artifact)
-
-Workflow A above produces base / intrinsic scoring only. Environmental scoring is a **separate downstream pass** (`references/risk-registry.md`) that emits its own artifact — don't mix it into the threat model.
-
-Invoke only after the threat model is locked, and only when the user asks ("score this for our prod environment"). Three required clusters: **`ENV#` register** (deployment context — topology, network exposure, auth front-ends, data classes — distinct from §1's `ASM#`); **implemented-control inventory** (every `SR-###` with `implemented` / `maturity` / evidence — controls below `deployed` don't move modifiers); **acceptability bar**. The pass derives CVSS environmental modifiers per threat, runs `scripts/cvss-calc.py --batch <registry>.json --write`, captures residual rationale + response + decision-maker per row. Output: `<system>-risk-registry.md` + `.json` (template + schema in `assets/`); references the TM-BOM by filename + content hash for reproducibility.
+Workflow A produces base / intrinsic scoring only. Environmental scoring is a **separate downstream pass** (`references/risk-registry.md`) emitting its own artifact. Invoke only after the threat model is locked, and only when the user asks ("score this for our prod environment"). Three required clusters: **`ENV#` register** (deployment context), **implemented-control inventory** (every `SR-###` with maturity + evidence; controls below `deployed` don't move modifiers), **acceptability bar**. The pass derives CVSS environmental modifiers, runs `scripts/cvss-calc.py --batch <registry>.json --write`, and captures residual rationale + response + decision-maker per row. Output: `<system>-risk-registry.md` + `.json`, referencing the TM-BOM by filename + content hash.
 
 ## Producing the TM-BOM (machine-readable artifact)
 
-The TM-BOM (Threat Model Bill of Materials) is a structured JSON companion to the markdown, emitted against the **OWASP Threat Model Library** schema (v1.0.2, MIT-licensed; bundled at `assets/threat-model.schema.json`). **Emission is opt-in**: emit only when the user asks for tracker import (Polarion, Jira, GitHub Issues, ServiceNow), tooling-pipeline integration, or upstream contribution. Never emit unprompted or instead of the markdown. Validate before handing over: `check-jsonschema --schemafile assets/threat-model.schema.json <file>.json`. Field mapping, symbolic-name derivation, response → `control.status` mapping, validation checklist: `references/tm-bom.md`. Starter: `assets/tm-bom-example.json`.
+The TM-BOM is a structured JSON companion emitted against the **OWASP Threat Model Library** schema (v1.0.2, MIT-licensed; `assets/threat-model.schema.json`). **Emission is opt-in** — emit only when the user asks for tracker import, pipeline integration, or upstream contribution; never instead of the markdown. The schema's required numeric `risks[]` fields (`likelihood / impact / level / score`) are populated by `scripts/cvss-calc.py --batch ... --write` — this is the one place a numeric score is carried, as a tooling contract. Validate before handing over: `check-jsonschema --schemafile assets/threat-model.schema.json <file>.json`. Field mapping: `references/tm-bom.md`. Starter: `assets/tm-bom-example.json`.
 
 ## Citations
 
-Concepts here paraphrase upstream sources. The canonical per-file list — with license terms, edition years, and which sections paraphrase which work — lives in each reference file's "Sources paraphrased" header; cite the upstream source in any output that quotes or substantively summarizes it. The skill's load-bearing primary sources are: OWASP (Threat Modeling material + the MIT-licensed Threat Model Library schema); MITRE Threat Modeling Playbook (Toreon / OWASP); Threat Modeling Manifesto (CC-BY 4.0); Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014); NIST SP 800-154 / 800-53 r5 / CSF v2.0; Tatam et al., Heliyon 7 (2021, CC-BY 4.0); MITRE ATT&CK / CAPEC / CWE / D3FEND; STRIDE (Kohnfelder & Garg); Cyber Kill Chain (Lockheed Martin); Leveson STPA and security extensions (STPA-Sec 2014, STPA-SafeSec Friedberg 2017); Stellios et al. cyber-physical attack paths (2021). Industry packs carry their own `Citations` sections for domain-specific sources (medical: ISO 14971, AAMI TIR57, FDA *Cybersecurity in Medical Devices*, the MITRE Medical-Device CVSS Rubric, DICOM / HL7).
+Concepts here paraphrase upstream sources; the canonical per-file citation list (license terms, editions, which sections paraphrase which work) lives in each reference file's "Sources paraphrased" header. Cite the upstream source in any output that quotes or substantively summarizes it. Load-bearing primary sources: OWASP (Threat Modeling material + the MIT-licensed Threat Model Library schema); MITRE Threat Modeling Playbook; Threat Modeling Manifesto (CC-BY 4.0); Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014); NIST SP 800-154 / 800-53 r5 / CSF v2.0; Tatam et al., Heliyon 7 (2021); MITRE ATT&CK / CAPEC / CWE / D3FEND; STRIDE (Kohnfelder & Garg); Cyber Kill Chain (Lockheed Martin); Leveson STPA and security extensions; Stellios et al. cyber-physical attack paths (2021). Industry packs carry their own `Citations` sections.

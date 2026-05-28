@@ -49,6 +49,11 @@ CVE_RE = re.compile(r"\bCVE-(\d{4})-(\d{4,7})\b")
 CVSS_RE = re.compile(r"CVSS:[34]\.[01]/[A-Z]{1,3}:[A-Z][A-Z0-9:/.\-]+")
 ATTACK_RE = re.compile(r"(?<![A-Za-z])(T\d{4})(?:\.(\d{3}))?(?![0-9])")
 SCORE_NEAR_RE = re.compile(r"\b(\d{1,2}\.\d)\b")
+# Design-time threat tables carry a qualitative band, not a decimal
+# (SKILL.md § "Threat enumeration"). Catch a band near a vector and check it
+# matches the vector; also flag a stray decimal, which doesn't belong in the
+# markdown `Severity` column at all.
+BAND_NEAR_RE = re.compile(r"\b(Critical|High|Medium|Low|None)\b", re.IGNORECASE)
 
 # Heuristic markers — if none are present in a markdown file, skip it.
 TM_MARKERS = (
@@ -172,9 +177,44 @@ def check_markdown(path: Path) -> None:
             except json.JSONDecodeError:
                 continue
             computed = data.get("base_score")
+            computed_band = (data.get("base_severity") or "").upper()
+            window = text[m.end() : m.end() + 120]
+
+            # Band/decimal checks apply to produced threat tables, not the
+            # teaching prose in the skill's own reference files (which shows
+            # "9.8 CRITICAL" deliberately). Gate on the vector being in a
+            # markdown table row.
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            line_end = text.find("\n", m.end())
+            line = text[line_start : line_end if line_end != -1 else len(text)]
+            in_table_row = line.lstrip().startswith("|")
+
+            if in_table_row:
+                # Band consistency — the band is what the table carries.
+                band = BAND_NEAR_RE.search(window)
+                if band and computed_band and band.group(1).upper() != computed_band:
+                    warnings.append(
+                        f"CVSS {vector} is severity {computed_band.title()} but a "
+                        f"nearby band reads {band.group(1).title()}. Use the band "
+                        f"from `scripts/cvss-calc.py \"{vector}\"`."
+                    )
+                # Stray decimal — design-time `Severity` cells hold a band, not
+                # a decimal (decimals belong only in the TM-BOM JSON).
+                near = SCORE_NEAR_RE.search(window)
+                if near and computed_band:
+                    warnings.append(
+                        f"CVSS {vector} has a decimal ({near.group(1)}) in a "
+                        "threat-table row; design-time tables carry the "
+                        f"qualitative band ({computed_band.title()}), not a "
+                        "decimal — decimals belong only in the TM-BOM "
+                        '(SKILL.md § "Threat enumeration").'
+                    )
+                continue
+
+            # Outside a table row (prose / code examples): keep the original
+            # mismatch check — flag only when a nearby decimal disagrees.
             if computed is None:
                 continue
-            window = text[m.end() : m.end() + 120]
             near = SCORE_NEAR_RE.search(window)
             if not near:
                 continue
