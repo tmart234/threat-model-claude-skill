@@ -87,7 +87,7 @@ Set CR / IR / AR per *threat*, not once for the whole system — a threat to the
 
 ## Compute via the script
 
-Once the environmental vector is constructed for every threat, run:
+Same discipline as workflow A — never hand-derive scores; `scripts/cvss-calc.py` is the source of truth (the why is in `risk-rating.md` § "Computing band and score"). Once the environmental vector is constructed for every threat, run:
 
 ```
 $ python3 scripts/cvss-calc.py --batch path/to/risk-registry.json --write

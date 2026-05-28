@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the bundled CAPEC + CWE catalog index used by the write-time hook.
+"""Build the CAPEC + CWE catalog index used by the write-time hook and verify-refs.
 
 This is the *generator* for `assets/security-catalog-index.json` — the Tier-1
 (offline, deterministic) half of catalog-reference verification. It downloads
@@ -9,9 +9,16 @@ plausibility *ceiling* check (CAPEC-9999 is implausible) to a real *membership +
 title* check (CAPEC-60 exists, and its canonical title is "Reusing Session IDs"
 — does the row that cites it say the same thing?).
 
-Run it to refresh the bundled index when MITRE publishes a new catalog version:
+The index is a **generated cache, not shipped in the repo** — it's lazy-built on
+first use (`scripts/verify-refs.py` builds it automatically when missing, or run
+the one-liner below), so the ~120 KB snapshot isn't carried in every install and
+can't go stale silently. The build needs network once; absent it, the hook and
+verify-refs degrade to the CAPEC plausibility ceiling and mark CWE unverified.
 
-    # Download the latest catalogs from MITRE and rebuild the index
+    # Build the index if it isn't already present (lazy-build; no-op if present)
+    scripts/build-catalog-index.py --if-missing
+
+    # Force a rebuild from the latest MITRE catalogs (e.g. on a new release)
     scripts/build-catalog-index.py
 
     # Or build from local XML you already have
@@ -37,6 +44,7 @@ import argparse
 import io
 import json
 import sys
+import urllib.error
 import urllib.request
 import zipfile
 from datetime import date, timezone, datetime
@@ -123,7 +131,7 @@ def build(args) -> dict:
             f"(CAPEC: {len(capec_entries)}, CWE: {len(cwe_entries)})."
         )
 
-    # Sort numerically so the bundled file diffs cleanly when regenerated.
+    # Sort numerically so the generated file diffs cleanly when regenerated.
     def numeric(d):
         return {k: d[k] for k in sorted(d, key=int)}
 
@@ -155,18 +163,64 @@ def build(args) -> dict:
     }
 
 
+def default_index_path() -> Path:
+    return Path(__file__).resolve().parent.parent / "assets" / "security-catalog-index.json"
+
+
+def valid_index_at(path: Path) -> bool:
+    """True if `path` holds a parseable index with both catalogs populated."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return isinstance(data, dict) and bool(data.get("capec")) and bool(data.get("cwe"))
+
+
+def ensure_index(out: Path | None = None, *, quiet: bool = False) -> "Path | None":
+    """Lazy-build: return a valid index path, building it once if it's missing.
+
+    Returns the path on success, or None when the index was absent and the
+    build failed (e.g. no network) — so callers (verify-refs, the hook) can
+    degrade gracefully to the plausibility ceiling instead of erroring.
+    """
+    out = out or default_index_path()
+    if valid_index_at(out):
+        return out
+    if not quiet:
+        sys.stderr.write(
+            f"Catalog index not present at {out}; building once (needs network)...\n"
+        )
+    try:
+        index = build(argparse.Namespace(capec_xml=None, cwe_xml=None, out=str(out)))
+        out.write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        return out
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError,
+            ET.ParseError, SystemExit) as exc:
+        if not quiet:
+            sys.stderr.write(
+                f"Catalog index build failed ({exc}); offline CAPEC/CWE title "
+                "checks unavailable until it can be built.\n"
+            )
+        return None
+
+
 def main() -> int:
-    repo_root = Path(__file__).resolve().parent.parent
-    default_out = repo_root / "assets" / "security-catalog-index.json"
+    default_out = default_index_path()
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--capec-xml", help="Local CAPEC XML (else download latest)")
     parser.add_argument("--cwe-xml", help="Local CWE XML, unzipped (else download latest)")
     parser.add_argument("--out", default=str(default_out), help=f"Output path (default: {default_out})")
+    parser.add_argument("--if-missing", action="store_true",
+                        help="Lazy-build: build only if the output isn't already a valid index; no-op if present")
     args = parser.parse_args()
 
-    index = build(args)
     out = Path(args.out)
+    if args.if_missing and valid_index_at(out):
+        sys.stderr.write(f"{out} already present and valid; nothing to do (--if-missing).\n")
+        return 0
+
+    index = build(args)
     out.write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
     m = index["meta"]

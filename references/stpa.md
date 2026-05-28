@@ -50,7 +50,7 @@ The full STPA workflow below produces §2.1.e (hazard scenarios) — the same ou
 
 ## Q1 — Losses, hazards, constraints, two-layer system model
 
-**1. Identify losses.** Stakeholder-language outcomes that must never happen. Format: `L-1: <unacceptable outcome>`. Aim for 3–7. Don’t pad with abstractions like “company reputation” — same anti-pattern as asset-rabbit-holing.
+**1. Identify losses.** Stakeholder-language outcomes that must never happen. Format: `L-1: <unacceptable outcome>`. Aim for 3–7. Don’t pad with abstractions like “company reputation” — same anti-pattern as a padded asset list (`manifesto.md` § "Failure-mode catalog" → "Padded asset list").
 
 **2. Identify hazards.** System states that, in worst-case conditions, lead to a loss. Format: `H-1 [L-1, L-3]: <system state>`. Each hazard maps to one or more losses; each loss should have at least one hazard.
 

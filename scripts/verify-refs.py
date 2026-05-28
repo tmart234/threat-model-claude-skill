@@ -8,9 +8,12 @@ automatically at write time, this script runs over a whole artifact on demand
 and can additionally do Tier-2 live confirmation when the network is reachable.
 
     Tier 1 (always, offline, deterministic)
-        CAPEC / CWE IDs are checked against the bundled catalog index
+        CAPEC / CWE IDs are checked against the offline catalog index
         (assets/security-catalog-index.json): the ID must exist, and any
-        parenthetical label must match the catalog's canonical title.
+        parenthetical label must match the catalog's canonical title. The index
+        is a generated cache, not shipped in the repo — this tool lazy-builds it
+        on first run (needs network once; --no-build to skip). When it can't be
+        built, Tier 1 is reported as skipped and only Tier 2 (--online) applies.
 
     Tier 2 (--online, best-effort, optional)
         CAPEC / CWE / CVE / ATT&CK IDs are confirmed against their official
@@ -33,6 +36,7 @@ pre-ship check or CI step. Stdlib only — no third-party dependencies.
 import argparse
 import json
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -71,6 +75,26 @@ def load_index():
     except (OSError, json.JSONDecodeError):
         pass
     return None
+
+
+def ensure_index_built() -> None:
+    """Lazy-build the offline index if it's missing (best-effort).
+
+    The index is a generated cache, not shipped in the repo. This pre-ship tool
+    is a deliberate invocation, so it's the natural place to build it on first
+    use. Shells out to build-catalog-index.py --if-missing; on failure (e.g. no
+    network) Tier-1 simply reports the index as skipped, as it did before.
+    """
+    if load_index() is not None:
+        return
+    builder = repo_root() / "scripts" / "build-catalog-index.py"
+    if not builder.exists():
+        return
+    try:
+        subprocess.run([sys.executable, str(builder), "--if-missing"],
+                       timeout=180, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def _tokens(text: str) -> set:
@@ -186,7 +210,8 @@ def verify(text: str, online: bool):
     # Tier 1 — CAPEC / CWE membership + title.
     if index is None:
         add("tier1", "(index)", "skipped",
-            "assets/security-catalog-index.json missing; run scripts/build-catalog-index.py")
+            "offline catalog index unavailable (lazy-build failed, likely no network); "
+            "build it once with: python3 scripts/build-catalog-index.py --if-missing")
     else:
         for kind, ids, named, host in (
             ("capec", capec, capec_named, "capec.mitre.org"),
@@ -199,7 +224,7 @@ def verify(text: str, online: bool):
                 canonical = entries.get(cid)
                 if canonical is None:
                     add("tier1", f"{label}-{cid}", "MISSING",
-                        f"not in bundled {label} v{ver} catalog")
+                        f"not in offline {label} v{ver} catalog")
                 elif "DEPRECATED" in canonical.upper():
                     add("tier1", f"{label}-{cid}", "DEPRECATED", canonical)
                 else:
@@ -245,7 +270,12 @@ def main() -> int:
     parser.add_argument("--online", action="store_true",
                         help="Tier 2: confirm IDs against live MITRE / NVD sources")
     parser.add_argument("--json", action="store_true", help="Emit findings as JSON")
+    parser.add_argument("--no-build", action="store_true",
+                        help="Don't lazy-build the offline catalog index if it's missing")
     args = parser.parse_args()
+
+    if not args.no_build:
+        ensure_index_built()
 
     text = sys.stdin.read() if args.target == "-" else Path(args.target).read_text(errors="ignore")
     findings = verify(text, args.online)

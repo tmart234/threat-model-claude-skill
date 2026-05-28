@@ -10,34 +10,35 @@ When the file *is* a threat-model artifact, it runs three classes of check and r
 
 | File | Check | What it catches |
 |---|---|---|
-| `*.md` containing STRIDE / "threat model" / DFD / "Q1 ·" / "trust boundary" / "TM-BOM" | CAPEC / CWE **membership + title** against the bundled catalog index | A cited ID that doesn't exist in the MITRE catalog (`CAPEC-9999`, mistyped CWE), **and** — the big one — a real ID with the *wrong meaning*: `CAPEC-60 (SQL Injection)` when CAPEC-60 is actually "Reusing Session IDs". Offline, deterministic, no network. |
+| `*.md` containing STRIDE / "threat model" / DFD / "Q1 ·" / "trust boundary" / "TM-BOM" | CAPEC / CWE **membership + title** against the offline catalog index | A cited ID that doesn't exist in the MITRE catalog (`CAPEC-9999`, mistyped CWE), **and** — the big one — a real ID with the *wrong meaning*: `CAPEC-60 (SQL Injection)` when CAPEC-60 is actually "Reusing Session IDs". Offline, deterministic, no network (once the index is built). |
 | `*.md` (same) | CVE-ID year sanity | `CVE-1850-12345` and other implausible years. |
 | `*.md` (same) | CVSS-vector ↔ nearby-score consistency | A row that says `CVSS:3.1/AV:N/.../A:H` scores 9.8 but the cell next to it reads 5.0. Computes the score with `scripts/cvss-calc.py` and flags the mismatch with the corrective command. |
 | `*.json` matching the OWASP TML schema or the registry schema (by `$schema` or shape) | `check-jsonschema` validation | Invalid TM-BOM / risk-registry JSON that wouldn't survive a pipeline import. |
 
 The hook never blocks (always exits 0); it only surfaces warnings. The intent is to give Claude immediate corrective feedback in the same turn — "this CVSS score doesn't match the vector", "this CAPEC ID names a different pattern" — rather than wait for the user to run a validator manually.
 
-### The bundled catalog index (Tier 1)
+### The offline catalog index (Tier 1)
 
 The CAPEC / CWE check is backed by `assets/security-catalog-index.json` — a compact `id → canonical-title` map (~120 KB) built from the official MITRE CAPEC and CWE XML catalogs by `scripts/build-catalog-index.py`. It includes attack patterns / weaknesses **and** the grouping Categories and Views (CAPEC-1000, CAPEC-513, CWE-1000) so legitimate references to those aren't false-flagged. Abstraction-level annotations the skill writes in parentheses — `CAPEC-150 (Standard)`, `CWE-89 (Base)` — are recognised and skipped by the title check.
 
-This is the **Tier-1** half of catalog verification: offline, deterministic, zero network, and it kills the most common failure (a plausible-looking ID that means something else). When the index file is absent, the hook degrades gracefully to the older CAPEC plausibility *ceiling* check (and skips CWE).
+This is the **Tier-1** half of catalog verification: offline, deterministic, zero network, and it kills the most common failure (a plausible-looking ID that means something else).
 
-**Refresh it** when MITRE publishes a new catalog version:
+**The index is a generated cache, not shipped in the repo.** It's **lazy-built on first use**: `scripts/verify-refs.py` builds it automatically when missing (one-time network), or build it directly with `scripts/build-catalog-index.py --if-missing`. The hook itself never downloads — it must stay fast and deterministic — so when the index hasn't been built yet, the hook degrades gracefully to the older CAPEC plausibility *ceiling* check (and skips CWE), and its warning points you at the one-time build command. Once built, the cache persists locally and every subsequent check is fully offline.
 
 ```sh
-scripts/build-catalog-index.py            # downloads the latest CAPEC + CWE and rebuilds
+scripts/build-catalog-index.py --if-missing   # lazy-build: builds only if not already present
+scripts/build-catalog-index.py                 # force a rebuild from the latest CAPEC + CWE
 scripts/build-catalog-index.py --capec-xml capec_latest.xml --cwe-xml cwec_v4.20.xml  # from local XML
 ```
 
-The index records the catalog version and release date it was built from under `meta`; the hook cites that version in its warnings so you can tell which snapshot it checked against.
+The index records the catalog version and release date it was built from under `meta`; the hook cites that version in its warnings so you can tell which snapshot it checked against. Rebuild (without `--if-missing`) when MITRE publishes a new catalog version.
 
 ### Tier 2 — live verification on demand (`scripts/verify-refs.py`)
 
 The hook is intentionally offline and per-write. For an explicit pre-ship pass over a finished artifact — including **live** confirmation against the official sources — use `scripts/verify-refs.py`:
 
 ```sh
-scripts/verify-refs.py THREAT_MODEL.md            # Tier 1 only (offline, uses the bundled index)
+scripts/verify-refs.py THREAT_MODEL.md            # Tier 1 only (offline; lazy-builds the index on first run)
 scripts/verify-refs.py THREAT_MODEL.md --online   # + Tier 2: confirm CAPEC/CWE/CVE/ATT&CK live
 cat THREAT_MODEL.md | scripts/verify-refs.py -     # read from stdin
 ```
@@ -96,7 +97,7 @@ echo '{"tool_input": {"file_path": "/tmp/test-tm.md"}}' \
   | python3 ~/.claude/skills/threat-modeler/hooks/validate-threat-artifact.py
 ```
 
-You should see warnings on stderr: a CAPEC title mismatch (CAPEC-60 is "Reusing Session IDs", not SQL Injection), a CAPEC not found in the bundled catalog (`CAPEC-9999`), an implausible CVE year, and (if `cvss` is installed) a CVSS score mismatch.
+You should see warnings on stderr: a CAPEC title mismatch (CAPEC-60 is "Reusing Session IDs", not SQL Injection), a CAPEC not found in the catalog (`CAPEC-9999`), an implausible CVE year, and (if `cvss` is installed) a CVSS score mismatch. (If the catalog index hasn't been built yet, the CAPEC/CWE membership+title checks degrade to the plausibility ceiling and the hook tells you to run `scripts/build-catalog-index.py --if-missing` — build it once to see the full title-mismatch warning.)
 
 ## Why this isn't bundled into `SKILL.md`
 
