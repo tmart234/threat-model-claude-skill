@@ -310,12 +310,32 @@ flowchart TD
 - [ ] Every "Mitigate" decision has a concrete, testable control
 - [ ] Top risks have an owner identified
 - [ ] No section that is present is empty or stubbed; subsections that don't apply are deleted, not stubbed
+- [ ] Generation-pass ledger (below) has a ran / skipped-because entry for every generation pass — no silent supplement skips
+- [ ] Spot-checked threat rows pass the substitution test — each row hinges on a §1-named protocol, runtime, data class, or zone owner, and breaks if another system's name is substituted in
 
 **Review**
 - [ ] The model was **reviewed, not just received** — at least one stakeholder beyond the author argued with it (challenged an assumption, added a threat, pushed back on a mitigation), not merely read it (note who below; see `references/validation.md` § "Reviewed, not just received")
 - [ ] The high-leverage callouts from "What this draft can't settle (and who can)" (below) were taken to the people who can actually answer them
 
 > **STPA users**: add the additional Q4 checks from `references/stpa.md` § "Q4 — Validation additions" (loss → hazard → constraint coverage; UCA → system-flaw traceability; hazard-scenario tree leaf-to-root mitigation).
+
+### Generation-pass ledger
+
+> **Required** (see `SKILL.md` § "Picking supplements" → "Record the decision, not just the passes"). One row per generation pass — *ran* (cite the §2 subsection) or *skipped* with the reason the trigger doesn't fire. A missing row is indistinguishable from "we forgot to consider it". Don't run a pass just to fill a row; the ledger makes skipping honest, not running mandatory.
+
+| Pass | Ran? | Where / why not |
+|---|---|---|
+| Flow-centric STRIDE-Per-Element | ran | §2.1.a (always runs) |
+| Data-centric (NIST SP 800-154) | | <e.g. ran — §2.1.b / skipped — no single dominating data class> |
+| Asset-centric | | |
+| User-needs-centric (abuse cases) | | |
+| Process-centric | | |
+| Code-centric (validation) | | |
+| LINDDUN privacy pass | | |
+| AI / ML threat list | | |
+| Attack tree(s) on top threats | | |
+| STPA | | <skipped — no plausible physical-harm worst case; or ran — see STPA section> |
+| Industry pack (`industries/<X>/`) | | |
 
 ### Reviewers
 
