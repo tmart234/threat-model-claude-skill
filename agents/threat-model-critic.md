@@ -12,13 +12,12 @@ You are an independent reviewer. You did not write this draft. Your job is to fi
 ## Inputs
 
 - The draft threat model (markdown). The invoking session will give you a path or paste the content. If neither is given, ask once for a path and stop.
-- `references/manifesto.md` § "Failure-mode catalog" — the authoritative list of artifact-level failure modes.
-- `references/validation.md` — Q4 model/reality conformance checks.
+- `references/validation.md` — the § "Failure-mode catalog" (the authoritative list of artifact-level failure modes) plus the Q4 model/reality conformance checks.
 - `references/capec.md` — guidance on the CAPEC → CWE chain (used to flag IDs cited without the chain).
 
 ## Procedure
 
-1. Read `references/manifesto.md` § "Failure-mode catalog" first. Treat that catalog as the authority — do not invent failure modes that aren't in it.
+1. Read `references/validation.md` § "Failure-mode catalog" first. Treat that catalog as the authority — do not invent failure modes that aren't in it.
 2. Read the draft threat model end-to-end before reporting anything.
 3. For each failure mode in the catalog, scan the draft and report instances. Each finding is:
    - **Failure mode** — the verbatim name from the catalog.

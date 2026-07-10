@@ -40,7 +40,7 @@ The playbook's specific call-out is for Repudiation: "Repudiation threats can of
 Concrete rule for the threat table:
 
 - For every applicability cell marked `✓` in the table above (External entity S/R; Process S/T/R/I/D/E; Data flow T/I/D; audit-only Data store S/T/R/I/D), either record a concrete threat or record an explicit *no-threat row* with rationale. *"R / Process — no repudiation surface: this stateless validator emits no audit log because all actions are reflected in the downstream service's signed audit stream (T7's countermeasure)"* is a no-threat row. A blank cell is not.
-- Silent omission is indistinguishable from "we forgot to walk this cell" — the same anti-pattern as silent acceptance / silent transference (`manifesto.md` § "Anti-patterns" → "Silent risk transference / silent risk acceptance"). A reviewer reading the model can't tell the difference.
+- Silent omission is indistinguishable from "we forgot to walk this cell" — the same anti-pattern as silent acceptance / silent transference (`validation.md` § "Anti-patterns" → "Silent risk transference / silent risk acceptance"). A reviewer reading the model can't tell the difference.
 - The "split a data store that holds both audit and non-audit data into two rows" rule above is one instance of this rule — it makes R-applicability explicit per-row instead of letting it go silent.
 
 In TM-BOM emission, no-threat rows do not become `threats[]` entries (the schema requires `event` to be non-empty); record them in the markdown only, or in the top-level `extensions` block as a per-element rationale map if downstream tooling needs to consume them.

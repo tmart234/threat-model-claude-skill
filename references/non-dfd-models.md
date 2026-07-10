@@ -3,7 +3,7 @@
 > **Last verified**: 2026-05. Mermaid `sequenceDiagram` and `stateDiagram-v2` are stable across Mermaid v9–v11; re-confirm against the live Mermaid docs if a deliverable target depends on a specific renderer version.
 > **Sources paraphrased**: MITRE Threat Modeling Playbook (Toreon, OWASP) §2.3.2 (sequence / swim-lane diagrams), §2.3.3 (state diagrams) — "Leveraging Multiple Modeling Techniques". Threat Modeling Manifesto "Multiple representations" pattern (CC-BY 4.0). Mermaid syntax (mermaid-js.github.io, MIT licensed).
 
-> **Related**: ← `SKILL.md` § "Producing the threat model" • `dfd-mermaid.md` (DFDs are the contextual core; this file is a supplement) • `manifesto.md` § "Multiple representations" pattern (this file is the operationalization).
+> **Related**: ← `SKILL.md` § "Producing the threat model" • `dfd-mermaid.md` (DFDs are the contextual core; this file is a supplement) • `validation.md` § "Patterns" — "Multiple representations" (this file is the operationalization).
 
 The skill's contextual core is a flow-centric DFD. DFDs are good at "what data moves where, across which trust boundaries" — and bad at two things:
 

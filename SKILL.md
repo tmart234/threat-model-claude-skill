@@ -13,7 +13,7 @@ metadata:
 
 **What this skill is for.** Produce a working threat model that helps an engineering team find and fix design issues — and drive the conversation a threat model exists to provoke. The artifact is a means, not the end: surface the assumptions, trust boundaries, and unmitigated gaps the team needs to argue about, name what depends on their judgment, and treat your output as a draft to feed back into dialogue, not a finished verdict. State assumptions and proceed rather than interrogating. Ship a useful approximation rather than polishing.
 
-**Refuse to ship hollow output.** A model that *looks* analyzed but wasn't is worse than no model — it implies threats were considered when they weren't. Before shipping, scan the draft against `references/manifesto.md` § "Failure-mode catalog" and fix what you find. In Claude Code, the read-only `threat-model-critic` subagent (`agents/`) runs this pass independently — review-by-author is the weakest review.
+**Refuse to ship hollow output.** A model that *looks* analyzed but wasn't is worse than no model — it implies threats were considered when they weren't. Before shipping, scan the draft against `references/validation.md` § "Failure-mode catalog" and fix what you find. In Claude Code, the read-only `threat-model-critic` subagent (`agents/`) runs this pass independently — review-by-author is the weakest review.
 
 **Hypotheses, not findings.** Treat Q2 output as **hypothesized attack scenarios needing validation** by code review, testing, or red-teaming — not confirmed vulnerabilities. Any CAPEC / CWE / CVE / ATT&CK IDs are assistant-proposed and must be verified before the artifact is relied on — the confirm-then-verify procedure, the offline catalog index, and the offline-degradation rules are in `references/capec.md` § "Don't anchor on this file — confirm, then verify". Design-time risk is **ordinal, not measured** (see § "Threat enumeration").
 
@@ -67,7 +67,7 @@ Cluster questions; don't fire one at a time. Two or three turns of clustered que
 
 **Round 1 — Scope (Q1).** Capture: a one-paragraph system description; external entities; major processes; data stores; where trust boundaries sit (network, process, privilege, tenant, physical); and the sensitive data flowing through. If one or two data classes dominate the threat picture, name them — they seed the data-centric supplement (`references/data-centric.md`). The §1 fields in `assets/threat-model-template.md` are the structured form of this (actor-type, storage-type, `data_sensitivity`, scope-classification enums); fill them from the description, and where the user doesn't volunteer a value, infer a plausible default and record it as a numbered assumption (`ASM#`). Enum definitions: `references/tm-bom.md` § "Field-by-field mapping".
 
-**Industry pack load rule (required when present and applicable).** If `industries/<X>/domain-notes.md` exists **and** the system is in domain `X` (per the pack's README triggers), the pack loads automatically — its §1 fields, default layer mix, regulator list, crosswalks, and asset/actor framing apply. Today's bundled pack is `industries/medical/` (medical devices, PACS / RIS / VNA, DICOM- / HL7-adjacent services, IoMT, FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR submissions). Start at `industries/medical/README.md`. For non-medical systems, no medical pack loads.
+**Industry pack load rule (required when present and applicable).** If `industries/<X>/domain-notes.md` exists **and** the system is in domain `X` (per the triggers stated at the top of that file), the pack loads automatically — its §1 fields, default layer mix, regulator list, crosswalks, and asset/actor framing apply. Today's bundled pack is `industries/medical/` (medical devices, PACS / RIS / VNA, DICOM- / HL7-adjacent services, IoMT, FDA premarket / IEC 81001-5-1 / IEC 62304 / MDR / IVDR submissions). Start at `industries/medical/domain-notes.md`. For non-medical systems, no medical pack loads.
 
 **Round 1.5 — Technology, environment, ownership (Q1, before the DFD).** This turns a generic DFD into one that reflects *this* system; skipping it is how trust boundaries get missed. Fill the template's "Technology stack and environment" section — four things, none optional:
 
@@ -146,7 +146,7 @@ For the top 3–5 highest-severity threats, consider one Mermaid threat tree eac
 
 Each threat gets exactly one response: **Mitigate**, **Eliminate**, **Transfer**, or **Accept**. For "Mitigate", give a **layered stack of concrete controls** (typically 2–6, scaled to stakes), ordered **Protect first**, then Detect / Respond / Recover. A single-control row on a threat crossing a trust boundary with `C,I,A` impact is a finding. Name the actual mechanism and the cryptographic suite (TLS 1.3 / mTLS, AES-256-GCM, Ed25519, Argon2id) — "apply RBAC" / "use encryption" is a placeholder, not a control. Map each control to the violated property. Control-quality rules and the P/D/R/R balance: `references/stride-prompts.md`.
 
-**Avoid silent transference and silent acceptance** — the most common anti-pattern in real models. *"Install on a secure network"* is a silent transfer. Every `Transfer` names the receiving party, the threats transferred (`T#` IDs), and the concrete control the receiver must implement; every `Accept` records `{rationale, decision_maker, decided_at}`. Defensive assumptions about another party's environment go in the §1 assumptions register as `ASM#`, not in the mitigation column. Full taxonomy: `references/manifesto.md` § "Anti-patterns".
+**Avoid silent transference and silent acceptance** — the most common anti-pattern in real models. *"Install on a secure network"* is a silent transfer. Every `Transfer` names the receiving party, the threats transferred (`T#` IDs), and the concrete control the receiver must implement; every `Accept` records `{rationale, decision_maker, decided_at}`. Defensive assumptions about another party's environment go in the §1 assumptions register as `ASM#`, not in the mitigation column. Full taxonomy: `references/validation.md` § "Anti-patterns".
 
 **§2.2 operational stratum** (when produced) layers ATT&CK / kill-chain / CVE / detection onto §2.1 threats; CAPEC and CWE come from the §2.1 row. The full chain STRIDE → CAPEC → CWE → ATT&CK → D3FEND → SR-### must actually connect — a CAPEC column with no `SR-###` closing the CWE is decorative (`references/capec.md`).
 
@@ -178,13 +178,13 @@ Two axes — keep them separate. **Generation passes** (`Gen`) walk a new surfac
 
 **STPA — methodology-level supplement, not a centric pass.** Load whenever any plausible worst case is physical harm (medical, ICS, automotive, aerospace, robotics, dangerous IoT). Runs alongside flow-centric + STRIDE, adding hazard scenarios that cross-reference threats and capture non-adversarial safety failures STRIDE misses. Deep dive: `references/stpa.md`.
 
-**Industry packs.** When `industries/<X>/` exists and the system is in domain `X`, the pack's default layer mix overrides these generic defaults (`industries/<X>/README.md`). Today: `industries/medical/`. Environment patterns: `references/environments.md` § "Domain notes".
+**Industry packs.** When `industries/<X>/` exists and the system is in domain `X`, the pack's default layer mix overrides these generic defaults (`industries/<X>/domain-notes.md`). Today: `industries/medical/`. Environment patterns: `references/environments.md` § "Domain notes".
 
 ## References
 
 Read on demand. Each file declares its own canonical home and `Related:` cross-links — don't duplicate their content back into output.
 
-- **Methodology & framing**: `methodologies.md`, `centric-methods.md`, `manifesto.md` (principles + failure-mode catalog), `validation.md` (Q4 deep dive, model-update branching, Shostack checklists).
+- **Methodology & framing**: `methodologies.md`, `centric-methods.md`, `validation.md` (Q4 deep dive, model-update branching, Shostack checklists, Manifesto anti-patterns + failure-mode catalog).
 - **Generation passes**: `stride-prompts.md`, `data-centric.md` (NIST SP 800-154), `capec.md` (STRIDE → CAPEC → CWE → ATT&CK → D3FEND chain), `stpa.md`.
 - **Diagrams & environment**: `dfd-mermaid.md`, `non-dfd-models.md`, `environments.md`.
 - **Scoring & emission**: `risk-rating.md` (CVSS base vector → severity band, §3 sort, TM-BOM enum derivation), `risk-registry.md` (Workflow B), `tm-bom.md` (load only when emitting a TM-BOM).

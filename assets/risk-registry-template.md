@@ -60,7 +60,7 @@
 >
 > **Decision** column shape:
 > - `Mitigate` rows that aren't yet `verified` maturity: `<planned-completion date> — <tracker ID>`.
-> - `Transfer` rows: `<receiving party>` + `<the concrete control they own>` (silent transference is the failure mode — see `references/manifesto.md` § "Anti-patterns").
+> - `Transfer` rows: `<receiving party>` + `<the concrete control they own>` (silent transference is the failure mode — see `references/validation.md` § "Anti-patterns").
 > - `Accept` rows: `<decision-maker name + role>, <decided date>` + 1-line rationale. An undated / unnamed Accept is indistinguishable from a missed threat.
 
 ### Accept register — full rationale for every `Accept` response

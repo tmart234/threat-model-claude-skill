@@ -191,7 +191,7 @@ The skill is general-purpose — it scales down to a low-stakes internal web app
 
 The deeper machinery is aimed at:
 
-- **Medical devices and clinical systems** — FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, EU MDR / IVDR, HIPAA, H-ISAC sector framing; PACS / RIS / VNA, DICOM- and HL7-adjacent services, IoMT / multi-device clinical rooms. Includes the §1 context block aligned to regulatory submissions, the AAMI TIR57 `P1 × P2` cyber-to-safety bridge into ISO 14971, and the FDA-aligned CVSS rubric for medical devices. This depth lives in the `industries/medical/` vertical pack — see `industries/medical/README.md`.
+- **Medical devices and clinical systems** — FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, EU MDR / IVDR, HIPAA, H-ISAC sector framing; PACS / RIS / VNA, DICOM- and HL7-adjacent services, IoMT / multi-device clinical rooms. Includes the §1 context block aligned to regulatory submissions, the AAMI TIR57 `P1 × P2` cyber-to-safety bridge into ISO 14971, and the FDA-aligned CVSS rubric for medical devices. This depth lives in the `industries/medical/` vertical pack — see `industries/medical/domain-notes.md`.
 - **Safety-critical systems** — anything where a worst-case outcome is physical harm to people, equipment, or the environment: medical, ICS / SCADA / OT (IEC 62443), automotive (ISO 26262 cyber), aerospace, robotics, consumer IoT that controls something dangerous. STPA / STPA-Sec joint hazard analysis lives in `references/stpa.md`; CVSS base scoring in `references/risk-rating.md`; deployment-time residual scoring (where the safety-case `P2` composition lives) in `references/risk-registry.md`.
 - **Regulated and sector-targeted software** — multi-tenant SaaS with compliance scope (PCI, GDPR, HIPAA), AI / ML systems, third-party-integrated systems, anything with a SOC handoff or sector ISAC adversary model.
 - **General software and architecture review** — web apps, cloud-native, embedded / IoT, mobile, on-prem enterprise. Per-environment trust-boundary patterns and domain notes in `references/environments.md`.
@@ -202,7 +202,16 @@ The trigger is a request to *produce an artifact* (§1 system description / §2 
 
 The skill is structured so industry depth lives in its own folder under `industries/` and loads on demand. **`industries/medical/` is the worked example of a vertical pack.** It is optional and self-contained — nothing in `SKILL.md`, `references/`, or `assets/` depends on it, so deleting `industries/` leaves a fully-functional general-purpose threat modeler. The dependency runs one way: a vertical pack references `references/`, never the reverse.
 
-To add another vertical (automotive, aerospace, financial, energy / utilities, rail, defense, pharma manufacturing, etc.), create `industries/<industry>/` mirroring `industries/medical/`'s structure, then point `SKILL.md` § "Picking supplements" and § "References" at the new folder so the skill loads it on the right triggers. The per-file walkthrough of what a pack must carry (§1 context block, default layer mix, domain STRIDE / CAPEC notes, regulator and ISAC list, asset / actor framing, worked examples) is in `industries/medical/README.md` § "How this folder is a template for other industries". No core skill changes are required — the contextual / operational / strategic scaffolding is industry-agnostic by design.
+To add another vertical (automotive, aerospace, financial, energy / utilities, rail, defense, pharma manufacturing, etc.), create `industries/<industry>/` mirroring `industries/medical/`'s structure. A pack carries:
+
+- A **`domain-notes.md` entry point** stating its load triggers at the top, plus the **§1 context block** — the structured fields a regulator or domain reviewer expects in the system description (device-class equivalent, intended use, operational envelope, criticality tier, user roles).
+- **Default layer mix and a decision-matrix row** — which strata and methodologies (STRIDE, LINDDUN, STPA, data-centric) load by default for this domain.
+- **Domain-specific STRIDE / CAPEC notes** — protocols and abuse patterns the generic prompts don't surface (DICOM C-STORE for medical, CAN bus / UDS for automotive, Modbus / DNP3 for ICS, ISO 20022 for payments).
+- **Regulatory and sector list** — the standards, regulators, and ISACs whose framing the threat model must compose with (medical's `regulations.md` is the worked example of clause-level crosswalks).
+- **Asset / actor framing** — the domain's "patient-as-asset" equivalent (driver and bystander for automotive, grid stability for utilities, market integrity for finance).
+- **Worked examples** — at least one end-to-end model in the domain.
+
+Then point `SKILL.md` § "Picking supplements" and § "References" at the new folder so the skill loads it on the right triggers, and (if relevant) extend `references/environments.md` § "Domain notes" with anything that's really an environment pattern rather than an industry one. No core skill changes are required — the contextual / operational / strategic scaffolding is industry-agnostic by design.
 
 ## File structure
 
@@ -230,7 +239,6 @@ threat-modeler/
 │   ├── data-centric.md                  # Data-centric threat modeling (NIST SP 800-154)
 │   ├── dfd-mermaid.md                   # Data flow diagrams in Mermaid syntax
 │   ├── environments.md                  # Per-environment trust-boundary patterns + domain notes
-│   ├── manifesto.md                     # Threat Modeling Manifesto principles
 │   ├── methodologies.md                 # Hybrid framing, system-type matrix; STRIDE, PASTA, LINDDUN, etc.
 │   ├── non-dfd-models.md                # Sequence / swim-lane and state diagrams in Mermaid
 │   ├── risk-rating.md                   # Workflow A — base CVSS vector construction, TM-BOM `risks[]` derivation
@@ -238,11 +246,10 @@ threat-modeler/
 │   ├── stpa.md                          # STPA — safety + security joint hazard analysis
 │   ├── stride-prompts.md                # STRIDE per-element prompts and checklists
 │   ├── tm-bom.md                        # TM-BOM (OWASP TML JSON) emission procedure and schema mapping
-│   └── validation.md                    # Threat model validation and review guidance
+│   └── validation.md                    # Q4 validation + Manifesto anti-patterns + failure-mode catalog
 ├── industries/                          # Optional, deletable industry vertical packs
 │   └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
-│       ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
-│       ├── domain-notes.md              # §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
+│       ├── domain-notes.md              # Vertical entry point: load triggers, §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
 │       ├── risk-rating.md               # Clinical-context CVSS rubric (extends workflow A); ISO 14971 / AAMI TIR57 view (lives in workflow B's risk registry)
 │       ├── regulations.md               # Per-regulation clause crosswalks (FDA 524B / 2023, IEC 81001-5-1 / 62304 / 62443-4-1, ISO 14971, AAMI TIR57, HIPAA, MDR / IVDR, MDCG 2019-16)
 │       └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
@@ -271,7 +278,7 @@ git clone https://github.com/tmart234/threat-model-claude-skill .claude/skills/t
 
 If you cloned with the default directory name (`threat-model-claude-skill/`), rename it to `threat-modeler/` so the skill loader picks it up.
 
-This is a single-skill repository: the repo root *is* the skill directory, so `README.md`, `LICENSE`, and `.git/` sit alongside `SKILL.md` after cloning. That is expected and harmless — the skill loader reads only `SKILL.md` and the `references/`, `assets/`, and `industries/` files it links; it never loads `README.md`, so there is nothing to delete. (`industries/medical/README.md` is the medical pack's entry point and *is* linked from `SKILL.md`, so it loads on demand like any other reference file.)
+This is a single-skill repository: the repo root *is* the skill directory, so `README.md`, `LICENSE`, and `.git/` sit alongside `SKILL.md` after cloning. That is expected and harmless — the skill loader reads only `SKILL.md` and the `references/`, `assets/`, and `industries/` files it links; it never loads `README.md`, so there is nothing to delete.
 
 ## Optional Claude Code companion
 
