@@ -61,7 +61,7 @@ The generic system-type decision matrix in `references/methodologies.md` § "Dec
 
 | Contextual core | Typical contextual supplement | Typical operational | Typical strategic | Often add | Sometimes |
 |---|---|---|---|---|---|
-| flow-centric DFD + STRIDE — **for safety-critical control loops (infusion pumps, ventilators, robotic surgery, dialysis), add STPA as swap (FDA / IEC 62304 / IEC 81001-5-1 joint artifact) or as supplement** — see `references/stpa.md` | **data-centric (PHI / device data)** + LINDDUN | ATT&CK; **CAPEC + CWE chain** (already on every §2.1 row; cite Standard-level patterns by default per `references/capec.md` — DICOM-/HL7-specific Detailed patterns don't exist) | **H-ISAC; FDA premarket cybersecurity; IEC 62443; IEC 81001-5-1; HIPAA; ISO 14971 / AAMI TIR57 mapping from `risk-rating.md`** | asset-centric (signing keys); attack tree on safety-critical path; **STPA on safety-critical control loops** | Code-centric on parser/protocol code; named adversary if applicable; **risk-prioritized cyber-physical attack paths (Stellios) for IoMT patient rooms with multiple co-located devices** |
+| flow-centric DFD + STRIDE — **for safety-critical control loops (infusion pumps, ventilators, robotic surgery, dialysis), add STPA as a supplement (FDA / IEC 62304 / IEC 81001-5-1 joint artifact via cross-referenced threats + hazard scenarios)** — see `references/stpa.md` | **data-centric (PHI / device data)** + LINDDUN | ATT&CK; **CAPEC + CWE chain** (already on every §2.1 row; cite Standard-level patterns by default per `references/capec.md` — DICOM-/HL7-specific Detailed patterns don't exist) | **H-ISAC; FDA premarket cybersecurity; IEC 62443; IEC 81001-5-1; HIPAA; ISO 14971 / AAMI TIR57 mapping from `risk-rating.md`** | asset-centric (signing keys); attack tree on safety-critical path; **STPA on safety-critical control loops** | Code-centric on parser/protocol code; named adversary if applicable; **risk-prioritized cyber-physical attack paths (Stellios) for IoMT patient rooms with multiple co-located devices** |
 
 ## Patient as an asset
 
@@ -71,9 +71,7 @@ For devices the patient is *connected to* (infusion pumps, ventilators, dialysis
 
 ## Safety-critical control loops — STPA supplement
 
-For medical devices with safety-critical control loops (infusion pumps, ventilators, robotic surgery, dialysis machines, ECMO, smart anesthesia), STPA belongs in the model — always as a supplement to flow-centric + STRIDE, never as a replacement. §2.1.a STRIDE keeps the cyber surface (telemetry, OTA, admin UI, audit logs, cloud connectivity); §2.1.e carries the STPA hazard scenarios, cross-referenced into the §2.1.a threats they propagate from. Full argument and workflow: `references/stpa.md` § "How STPA fits".
-
-For FDA premarket cybersecurity, IEC 62304, IEC 81001-5-1, and IEC 61508 submissions, the joint safety+security artifact regulators look for is satisfied by cross-referenced threats + hazard scenarios; STPA does not need to displace STRIDE for the joint analysis to be valid. The cross-reference into ISO 14971 / AAMI TIR57 happens through the `severity × P1 × P2` mapping in `risk-rating.md`, not by collapsing the cybersecurity analysis into the hazard analysis.
+For medical devices with safety-critical control loops (infusion pumps, ventilators, robotic surgery, dialysis machines, ECMO, smart anesthesia), STPA belongs in the model — always as a supplement to flow-centric + STRIDE, never as a replacement (`references/stpa.md` § "How STPA fits"). The cross-reference into ISO 14971 / AAMI TIR57 happens through the `severity × P1 × P2` mapping in `risk-rating.md`, not by collapsing the cybersecurity analysis into the hazard analysis.
 
 ## Attack trees in medical-device work
 
@@ -98,15 +96,9 @@ LINDDUN's Unawareness category is the right home for several of these. The medic
 
 ## IoMT — multi-device shared physical space
 
-When several devices share one physical space — patient room with infusion pump + monitor + Wi-Fi AP + nurse-call + clinician phone, OR + multiple anesthesia / robotic devices, NICU bay with multiple monitors — element-by-element STRIDE often misses multi-hop cyber-physical attack paths where each individual device looks fine but their composition over P2/P3 hops reaches a safety-critical target.
+When several devices share one physical space — patient room with infusion pump + monitor + Wi-Fi AP + nurse-call + clinician phone, OR + multiple anesthesia / robotic devices, NICU bay with multiple monitors — element-by-element STRIDE often misses multi-hop cyber-physical attack paths where each individual device looks fine but their composition over P2/P3 hops reaches a safety-critical target (e.g. a rogue BLE peripheral DoSing the 2.4 GHz band a Wi-Fi-attached infusion pump depends on, without ever associating with it).
 
-The between-device surface taxonomy is in `references/environments.md` § "Multi-device shared-space modeling":
-
-- **P1** — direct contact (USB, JTAG, attached cable).
-- **P2** — proximity (BLE/NFC reach, line-of-sight IR, audible-range acoustic, near-field EM).
-- **P3** — shared physical medium without proximity (the 2.4 GHz ISM band shared across Wi-Fi / BLE / Zigbee in a clinical room, where a rogue BLE peripheral can DoS a Wi-Fi-attached infusion pump without ever associating with it; shared power; shared HVAC for acoustic).
-
-Use the risk-prioritized cyber-physical attack-path construction in `references/methodologies.md` § "Risk-prioritized cyber-physical attack paths" alongside per-element STRIDE for these systems. Target-rooted walks from a safety-critical asset (an infusion pump's drug-flow setpoint, a ventilator's oxygen ratio, a defibrillator's shock command) outward through P1/P2/P3 hops surface paths a single-device pass misses.
+Classify each between-device surface as P1 / P2 / P3 per `references/environments.md` § "Multi-device shared-space modeling", and run the target-rooted, CVV-pruned walk in `references/methodologies.md` § "Risk-prioritized cyber-physical attack paths" from each safety-critical asset (an infusion pump's drug-flow setpoint, a ventilator's oxygen ratio, a defibrillator's shock command) outward. That construction surfaces the paths a single-device pass misses.
 
 ## Regulators and threat-intel sources
 

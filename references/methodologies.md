@@ -7,20 +7,11 @@
 
 This file is the **canonical home** for the hybrid-layout framing (three strata, applicability matrix by system type, single-doc vs linked-doc shapes, pruning rules) and for the categorization-lens choices (LINDDUN, PASTA, attack trees, ATT&CK, kill chains, OCTAVE, VAST, AI/ML). SKILL.md references this; don't duplicate.
 
-This file covers **full-methodology swaps or supplements** — replacing the STRIDE *categorization lens* with something different (LINDDUN, PASTA, etc.) or adding an output characterization layer (ATT&CK, kill chains).
-
-For the related but distinct question of "what's my **entry point** to enumerate threats?" — asset-centric, flow-centric, process-centric, user-needs-centric, code-centric, attacker-centric — see `centric-methods.md`. The two decisions are independent: you can pair flow-centric generation with STRIDE *or* with LINDDUN, and you can pair STRIDE with flow-centric *or* asset-centric entry. Don't conflate them.
-
-STRIDE is the default categorization in this skill because it's the lingua franca: developers know it, OWASP teaches it, Microsoft tooling supports it, the Threat Modeling Manifesto authors use it. But it's not universal. This file is a quick-reference for when to swap or supplement.
+This file covers **full-methodology swaps or supplements** — replacing the STRIDE *categorization lens* with something different (LINDDUN, PASTA, etc.) or adding an output characterization layer (ATT&CK, kill chains). The related but distinct question — "what's my **entry point** to enumerate threats?" (asset-, flow-, process-, user-needs-, code-, attacker-centric) — lives in `centric-methods.md`; the two decisions are independent, so don't conflate them. STRIDE is the default categorization in this skill because it's the lingua franca; this file is the quick-reference for when to swap or supplement it.
 
 ## Decision flow
 
-First decide whether you have a *categorization* problem or an *entry point* problem:
-
-- "I'm not sure what to look at first" → entry-point problem → see `centric-methods.md`.
-- "I'm not sure STRIDE is the right lens for what I'm enumerating" → categorization problem → use this file.
-
-Then, for the categorization decision:
+"I'm not sure what to look at first" is an entry-point problem — see `centric-methods.md`. "I'm not sure STRIDE is the right lens for what I'm enumerating" is a categorization problem — walk this:
 
 ```
 A specific data type dominates (PHI, signing key, token) — or regulatory framing
@@ -29,16 +20,10 @@ is data-typed (HIPAA / GDPR / PCI / FDA)?
     STRIDE still works as the per-location lens.
 
 Any plausible worst case involves physical harm — to a person, to
-equipment, or to the environment? (Medical devices, ICS, automotive,
-aerospace, robotics, drones, building control with safety implications,
-consumer IoT that controls something dangerous. Trigger is the
-*consequence*, not control-loop shape or regulator presence.)
-  → Add STPA as a supplement (always — never as a swap). §2.1.a STRIDE
-    keeps the cyber surface; §2.1.e carries the STPA hazard scenarios.
-    Regulators that ask for a joint safety+security artifact
-    (FDA premarket cybersec, IEC 62304, IEC 81001-5-1, IEC 61508,
-    ISO 26262) accept cross-referenced threats + hazard scenarios as
-    the integration form. Deep dive: stpa.md.
+equipment, or to the environment? (Trigger is the *consequence*, not
+control-loop shape or regulator presence.)
+  → Add STPA as a supplement (always — never as a swap). Deep dive and
+    the supplement-only argument: stpa.md § "How STPA fits".
 
 Privacy is the dominant concern (PII/PHI/GDPR-heavy)?
   → Use LINDDUN alongside STRIDE. Often combine with data-centric entry point.
@@ -148,17 +133,11 @@ Pair with: STPA (which gives the safety-critical targets to root the tree at, pl
 
 ## STPA — safety + security for control-loop systems
 
-A safety + security joint hazard analysis. "STPA" in this skill is the umbrella term — the workflow draws from STPA (Leveson 2011) for the hazard-analysis frame, STPA-Sec (Young & Leveson 2014) for the security extension, and STPA-SafeSec (Friedberg et al. 2017) for the integrated workflow plus the component-layer mapping that makes mitigations enforceable on real hardware. The component layer (Friedberg's contribution) is what closes the abstraction gap; cite the specific paper when the distinction matters.
+A safety + security joint hazard analysis (STPA, Leveson 2011; STPA-Sec, Young & Leveson 2014; STPA-SafeSec, Friedberg et al. 2017). It generates **hazard scenarios**, not threats — a superset of what STRIDE produces, including non-adversarial safety failures.
 
-What STPA generates is **hazard scenarios**, not threats. Adversarial-cause hazard scenarios are threat-shaped; non-adversarial-cause hazard scenarios are safety-failure-shaped. The output is a superset of what STRIDE produces.
-
-**Always a supplement, never a swap.** STPA runs alongside flow-centric + STRIDE; §2.1.a/b run normally and STPA adds a new pass (§2.1.e) producing hazard scenarios that cross-reference threats and capture non-adversarial safety failures STRIDE misses. STPA centres on the control loop and under-weights confidentiality and audit threats — the cyber surface (telemetry, OTA, admin UI, mobile companion app, audit logs) needs STRIDE-on-DFD coverage that swap-mode would lose. Regulators that ask for a joint safety+security artifact (FDA premarket cybersecurity, IEC 62304, IEC 81001-5-1, IEC 61508, ISO 26262) accept cross-referenced threats + hazard scenarios as the integration form. Background and the supplement-only argument: `stpa.md` § "How STPA fits".
+**Always a supplement, never a swap** — STPA centres on the control loop and under-weights the cyber surface (telemetry, OTA, admin UI, audit logs) that needs STRIDE-on-DFD coverage. The full argument, workflow, ID conventions, two-layer system model, causal-factor tables, and Q4 additions: `stpa.md`.
 
 When **not** to use STPA at all: worst case is a data breach or unauthorized access (use STRIDE alone); no controlled physical process.
-
-Output shape: Losses → Hazards → Constraints → Control layer → Component layer → UCAs → System flaws → Hazard-scenario trees → Mitigations at control or component layer + requirements traced to constraints.
-
-Deep dive — workflow, ID conventions, two-layer system model, integrity/availability causal-factor tables, mitigation strategy effectiveness, Q4 additions: `stpa.md`.
 
 ## MITRE ATT&CK + Cyber Kill Chain
 
@@ -221,11 +200,7 @@ Risk rating (a CVSS 3.1 base vector per row by default, scored deterministically
 
 ### Three strata as default scaffolding, not a coverage quota
 
-The three-stratum layout is the default scaffold for `§2 What can go wrong?` — it gives the document a stable shape and makes cross-stratum cross-references easy. **Add content to a stratum when there's something to say there. Omit a stratum entirely when there isn't. Don't write "not applicable" stubs.** The default *layout* shows three subsections; the *content* per stratum scales with stakes — sometimes that's three populated subsections, sometimes that's only the contextual stratum.
-
-The Tatam et al. (2021) framing this scaffold comes from describes mature-program practice across multiple methods; it isn't a practitioner consensus and isn't a coverage requirement. Treat it as available scaffolding the user can override. For a small internal tool with no sector adversary, no regulator, and no operational SOC handoff, the right output is contextual-only — a DFD, a STRIDE table, and a mitigation list. That's a complete threat model, not a "single-method" deficient one.
-
-The system-type matrix below suggests which contextual supplements *typically* fit each system type; the operational and strategic strata are added when the team will use them, not because the layout has slots for them.
+The three-stratum layout is the default scaffold for `§2 What can go wrong?` — a stable shape with easy cross-stratum references. **Add content to a stratum when there's something to say there; omit it entirely when there isn't; never write "not applicable" stubs.** The Tatam et al. (2021) framing describes mature-program practice, not a coverage requirement — for a small internal tool with no sector adversary, no regulator, and no SOC handoff, contextual-only (a DFD, a STRIDE table, a mitigation list) is a complete threat model, not a "single-method" deficient one.
 
 ### Decision matrix — which layers, by system type
 

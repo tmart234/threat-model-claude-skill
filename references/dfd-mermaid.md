@@ -7,7 +7,7 @@
 
 Mermaid renders well in GitHub, GitLab, Markdown editors, and Polarion (with the Mermaid plugin). It's the practical default for a text-first threat modeling workflow.
 
-Mermaid doesn't natively render trust boundaries the way a dedicated threat modeling tool does, but solid `subgraph` borders read visually as *containment* (UML-package-style "this is part of that"), not as a *boundary an attacker crosses*. The default is to render every trust-boundary subgraph with a **dashed border** via the `classDef tb fill:none,stroke:#888,stroke-dasharray: 5 5` declaration plus a `class <SubgraphID>,<SubgraphID>,... tb` line that lists every trust-zone subgraph. This is the canonical pattern across this skill — use it on every diagram and the blank template (`assets/threat-model-template.md`). The per-subgraph `style ID fill:none,stroke:#888,stroke-dasharray: 5 5` form is acceptable only when there's a single subgraph; for two or more, use `classDef`. Pattern, examples, and the rare per-subgraph alternative are in § "Rendering trust boundaries as dashed subgraphs" below. Apply it to every diagram — it is not optional.
+Mermaid doesn't natively render trust boundaries the way a dedicated threat modeling tool does — solid `subgraph` borders read visually as *containment*, not as a *boundary an attacker crosses*. So every trust-boundary subgraph gets a **dashed border**, on every diagram, via the canonical `classDef tb` + `class` pattern in § "Rendering trust boundaries as dashed subgraphs" below. It is not optional.
 
 ## Element mapping
 
