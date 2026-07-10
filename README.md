@@ -191,7 +191,7 @@ The skill is general-purpose — it scales down to a low-stakes internal web app
 
 The deeper machinery is aimed at:
 
-- **Medical devices and clinical systems** — FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, EU MDR / IVDR, HIPAA, H-ISAC sector framing; PACS / RIS / VNA, DICOM- and HL7-adjacent services, IoMT / multi-device clinical rooms. Includes the §1 context block aligned to regulatory submissions, the AAMI TIR57 `P1 × P2` cyber-to-safety bridge into ISO 14971, and the FDA-aligned CVSS rubric for medical devices. This depth lives in the `industries/medical/` vertical pack — see `industries/medical/README.md`.
+- **Medical devices and clinical systems** — FDA premarket cybersecurity submissions, IEC 81001-5-1, IEC 62304, EU MDR / IVDR, HIPAA, H-ISAC sector framing; PACS / RIS / VNA, DICOM- and HL7-adjacent services, IoMT / multi-device clinical rooms. Includes the §1 context block aligned to regulatory submissions, the AAMI TIR57 `P1 × P2` cyber-to-safety bridge into ISO 14971, and the FDA-aligned CVSS rubric for medical devices. This depth lives in the `industries/medical/` vertical pack — see `industries/medical/domain-notes.md`.
 - **Safety-critical systems** — anything where a worst-case outcome is physical harm to people, equipment, or the environment: medical, ICS / SCADA / OT (IEC 62443), automotive (ISO 26262 cyber), aerospace, robotics, consumer IoT that controls something dangerous. STPA / STPA-Sec joint hazard analysis lives in `references/stpa.md`; CVSS base scoring in `references/risk-rating.md`; deployment-time residual scoring (where the safety-case `P2` composition lives) in `references/risk-registry.md`.
 - **Regulated and sector-targeted software** — multi-tenant SaaS with compliance scope (PCI, GDPR, HIPAA), AI / ML systems, third-party-integrated systems, anything with a SOC handoff or sector ISAC adversary model.
 - **General software and architecture review** — web apps, cloud-native, embedded / IoT, mobile, on-prem enterprise. Per-environment trust-boundary patterns and domain notes in `references/environments.md`.
@@ -202,16 +202,16 @@ The trigger is a request to *produce an artifact* (§1 system description / §2 
 
 The skill is structured so industry depth lives in its own folder under `industries/` and loads on demand. **`industries/medical/` is the worked example of a vertical pack.** It is optional and self-contained — nothing in `SKILL.md`, `references/`, or `assets/` depends on it, so deleting `industries/` leaves a fully-functional general-purpose threat modeler. The dependency runs one way: a vertical pack references `references/`, never the reverse.
 
-To add another vertical (automotive, aerospace, financial, energy / utilities, rail, defense, pharma manufacturing, etc.), create `industries/<industry>/` mirroring `industries/medical/`'s structure:
+To add another vertical (automotive, aerospace, financial, energy / utilities, rail, defense, pharma manufacturing, etc.), create `industries/<industry>/` mirroring `industries/medical/`'s structure. A pack carries:
 
-- A **§1 context block** — the structured fields a regulator or domain reviewer expects to see in the system description (device-class equivalent, intended use, operational envelope, criticality tier, user roles). The pack surfaces them as part of §1 output when it loads.
-- **Default layer mix and a decision-matrix row** — which strata (contextual / operational / strategic) and which methodologies (STRIDE, LINDDUN, STPA, data-centric) load by default for this domain.
-- **Domain-specific STRIDE / CAPEC notes** — protocols and abuse patterns the generic prompts don't surface (DICOM C-STORE for medical, CAN bus / UDS for automotive, Modbus / DNP3 for ICS, ISO 20022 for payments, etc.).
-- **Regulatory and sector list** — the standards, regulators, and ISACs whose framing the threat model must compose with.
+- A **`domain-notes.md` entry point** stating its load triggers at the top, plus the **§1 context block** — the structured fields a regulator or domain reviewer expects in the system description (device-class equivalent, intended use, operational envelope, criticality tier, user roles).
+- **Default layer mix and a decision-matrix row** — which strata and methodologies (STRIDE, LINDDUN, STPA, data-centric) load by default for this domain.
+- **Domain-specific STRIDE / CAPEC notes** — protocols and abuse patterns the generic prompts don't surface (DICOM C-STORE for medical, CAN bus / UDS for automotive, Modbus / DNP3 for ICS, ISO 20022 for payments).
+- **Regulatory and sector list** — the standards, regulators, and ISACs whose framing the threat model must compose with (medical's `regulations.md` is the worked example of clause-level crosswalks).
 - **Asset / actor framing** — the domain's "patient-as-asset" equivalent (driver and bystander for automotive, grid stability for utilities, market integrity for finance).
 - **Worked examples** — at least one end-to-end model in the domain.
 
-Then point `SKILL.md` § "Picking supplements" and § "References" at the new folder so the skill loads it on the right triggers, and (if relevant) extend `references/environments.md` § "Domain notes" with anything that's really an environment pattern rather than an industry one. No core skill changes are required — the contextual / operational / strategic scaffolding is industry-agnostic by design. The per-file walkthrough is in `industries/medical/README.md` § "How this folder is a template for other industries".
+Then point `SKILL.md` § "Picking supplements" and § "References" at the new folder so the skill loads it on the right triggers, and (if relevant) extend `references/environments.md` § "Domain notes" with anything that's really an environment pattern rather than an industry one. No core skill changes are required — the contextual / operational / strategic scaffolding is industry-agnostic by design.
 
 ## File structure
 
@@ -239,7 +239,6 @@ threat-modeler/
 │   ├── data-centric.md                  # Data-centric threat modeling (NIST SP 800-154)
 │   ├── dfd-mermaid.md                   # Data flow diagrams in Mermaid syntax
 │   ├── environments.md                  # Per-environment trust-boundary patterns + domain notes
-│   ├── manifesto.md                     # Threat Modeling Manifesto principles
 │   ├── methodologies.md                 # Hybrid framing, system-type matrix; STRIDE, PASTA, LINDDUN, etc.
 │   ├── non-dfd-models.md                # Sequence / swim-lane and state diagrams in Mermaid
 │   ├── risk-rating.md                   # Workflow A — base CVSS vector construction, TM-BOM `risks[]` derivation
@@ -247,11 +246,10 @@ threat-modeler/
 │   ├── stpa.md                          # STPA — safety + security joint hazard analysis
 │   ├── stride-prompts.md                # STRIDE per-element prompts and checklists
 │   ├── tm-bom.md                        # TM-BOM (OWASP TML JSON) emission procedure and schema mapping
-│   └── validation.md                    # Threat model validation and review guidance
+│   └── validation.md                    # Q4 validation + Manifesto anti-patterns + failure-mode catalog
 ├── industries/                          # Optional, deletable industry vertical packs
 │   └── medical/                         # The worked-example vertical (medical devices / PACS / DICOM / IoMT)
-│       ├── README.md                    # Vertical entry point + per-file index + how to build another vertical
-│       ├── domain-notes.md              # §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
+│       ├── domain-notes.md              # Vertical entry point: load triggers, §1 context fields, layer mix, patient-as-asset, regulators, TIR57 workflow
 │       ├── risk-rating.md               # Clinical-context CVSS rubric (extends workflow A); ISO 14971 / AAMI TIR57 view (lives in workflow B's risk registry)
 │       ├── regulations.md               # Per-regulation clause crosswalks (FDA 524B / 2023, IEC 81001-5-1 / 62304 / 62443-4-1, ISO 14971, AAMI TIR57, HIPAA, MDR / IVDR, MDCG 2019-16)
 │       └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
@@ -280,15 +278,15 @@ git clone https://github.com/tmart234/threat-model-claude-skill .claude/skills/t
 
 If you cloned with the default directory name (`threat-model-claude-skill/`), rename it to `threat-modeler/` so the skill loader picks it up.
 
-This is a single-skill repository: the repo root *is* the skill directory, so `README.md`, `LICENSE`, and `.git/` sit alongside `SKILL.md` after cloning. That is expected and harmless — the skill loader reads only `SKILL.md` and the `references/`, `assets/`, and `industries/` files it links; it never loads `README.md`, so there is nothing to delete. (`industries/medical/README.md` is the medical pack's entry point and *is* linked from `SKILL.md`, so it loads on demand like any other reference file.)
+This is a single-skill repository: the repo root *is* the skill directory, so `README.md`, `LICENSE`, and `.git/` sit alongside `SKILL.md` after cloning. That is expected and harmless — the skill loader reads only `SKILL.md` and the `references/`, `assets/`, and `industries/` files it links; it never loads `README.md`, so there is nothing to delete.
 
 ## Optional Claude Code companion
 
 Two opt-in extras live under `agents/` and `hooks/`. Both are **Claude Code-only** and **not part of the portable skill** — `SKILL.md` does not depend on them, so the skill works identically on Claude.ai and the API whether they're installed or not. They exist to harden the two weakest points in any artifact-producing skill: review-by-author and reference hallucination.
 
-- **`agents/threat-model-critic.md`** — a read-only subagent (tools: `Read`, `Grep`, `Glob` only — no `Edit`, no `Write`, no `Bash`) that runs an independent pre-ship critique against `references/manifesto.md` § "Failure-mode catalog" and the Q4 conformance checks in `references/validation.md`. `SKILL.md` already tells Claude to do this self-review pass; the agent exists because review-by-author is the weakest review — the model that wrote a padded asset list is the least likely model to flag it. Invoke it after a draft exists with *"use the threat-model-critic agent to review the draft at `<path>`"* and it returns a single markdown punch list grouped by **Blocking / Should-fix / Nits**. Install: copy `agents/threat-model-critic.md` into `~/.claude/agents/` (user-scoped) or `.claude/agents/` (project-scoped). Full notes in `agents/README.md`.
+- **`agents/threat-model-critic.md`** — a read-only subagent (`Read` / `Grep` / `Glob` only) that runs an independent pre-ship critique against the manifesto failure-mode catalog and the Q4 conformance checks, returning a punch list grouped **Blocking / Should-fix / Nits**. It exists because review-by-author is the weakest review — the model that wrote a padded asset list is the least likely model to flag it. Install and usage: `agents/README.md`.
 
-- **`hooks/validate-threat-artifact.py`** — a `PostToolUse` hook on `Write|Edit` that validates threat-model artifacts at write time and surfaces problems to Claude as same-turn feedback. It checks (a) **CAPEC / CWE membership + title** against the offline catalog index (`assets/security-catalog-index.json`): the cited ID must exist in the MITRE catalog, and any parenthetical label must match the catalog's canonical title — catching not just `CAPEC-9999`-style hallucinations but the more common *real ID with the wrong meaning* (`CAPEC-60 (SQL Injection)` when CAPEC-60 is "Reusing Session IDs"); the index is a generated cache (lazy-built on first run of `verify-refs.py`, not shipped), and when it's absent the hook degrades to a CAPEC plausibility ceiling and points at the one-time build, (b) CVE-year sanity, (c) CVSS-vector ↔ nearby-score consistency (computes the score with `scripts/cvss-calc.py` and flags mismatches with the corrective command), and (d) TM-BOM / risk-registry JSON validity against `assets/threat-model.schema.json` and `assets/risk-registry.schema.json` via `check-jsonschema`. The hook never blocks (exit 0); it only warns. It short-circuits cheaply on files that aren't threat-model artifacts so the cost on unrelated edits is negligible. `SKILL.md`'s discipline ("verify CAPEC / CWE / CVE IDs against the live catalog", "run `cvss-calc.py`") is model-level — Claude has to remember it. This hook is harness-level — it runs deterministically every time and can't be talked around. The two are complementary, not redundant. Install: merge `hooks/settings.snippet.json` into `~/.claude/settings.json` (paths in the snippet assume the skill is at `~/.claude/skills/threat-modeler/`). Optional deps: `pip install -r scripts/requirements.txt` for CVSS checks; `pip install check-jsonschema` for JSON schema checks. The offline CAPEC/CWE index is a generated cache, not shipped in the repo: it's lazy-built on first run of `scripts/verify-refs.py` (or `scripts/build-catalog-index.py --if-missing`), which needs network once — run `build-catalog-index.py` without `--if-missing` to force a refresh when MITRE publishes a new catalog version. A deeper, on-demand pre-ship pass (including live confirmation against MITRE / NVD / ATT&CK) is available via `scripts/verify-refs.py --online`. Full notes in `hooks/README.md`.
+- **`hooks/validate-threat-artifact.py`** — a `PostToolUse` hook on `Write|Edit` that validates threat-model artifacts at write time: CAPEC / CWE membership + title against the offline catalog index (catching both hallucinated IDs and real-IDs-with-the-wrong-meaning), CVE-year sanity, CVSS-vector ↔ nearby-score consistency, and TM-BOM / risk-registry JSON schema validity. It never blocks (exit 0) — it only surfaces same-turn warnings Claude can act on, deterministically, where `SKILL.md`'s model-level discipline could be forgotten. Install, the lazy-built catalog index, and the deeper `scripts/verify-refs.py --online` pre-ship pass: `hooks/README.md`.
 
 Both companion pieces follow the same rule the rest of the repo follows: deletable, self-contained, no upstream dependency. The skill stays portable; Claude Code users get an extra layer of write-time enforcement and independent review.
 

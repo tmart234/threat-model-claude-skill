@@ -123,7 +123,7 @@ subgraph Physical["End-user / Operator | physical device custody | low trust"]
 
 **Common misses:** the secure-element boundary (people draw the device as one box); JTAG/UART as a boundary; the baseband as a separate trust zone; bootloader-mode as an alternative path; wireless interfaces drawn as flows but not as boundary crossings; wireless flows drawn with a bare protocol label, hiding that the pairing mode provides no MITM resistance.
 
-**Multi-device shared-space note.** When several embedded devices coexist in one physical space (smart building, IoMT patient room, vehicle cabin, robotics cell), the most consequential boundary often isn't around any single device — it's the shared physical medium *between* them: shared 2.4 GHz ISM band (Wi-Fi / BLE / Zigbee co-channel interference), shared power rail, shared HVAC duct for acoustic side channels. Per-device boundary modeling will miss the cross-device hop. Classify each between-device surface as P1 (direct contact), P2 (proximity), or P3 (shared medium without proximity), and use the **risk-prioritized cyber-physical attack-path** construction in `methodologies.md` § "Risk-prioritized cyber-physical attack paths (Stellios et al., 2021)" rather than independent per-device passes.
+**Multi-device shared-space note.** When several embedded devices coexist in one physical space (smart building, IoMT patient room, vehicle cabin, robotics cell), the most consequential boundary often isn't around any single device — it's the shared physical medium *between* them. See § "Multi-device shared-space modeling" below.
 
 ### OT / ICS (PLC / RTU / HMI / historian / safety system)
 
@@ -157,7 +157,7 @@ subgraph VendorRA["Integrator | OT/ICS (vendor remote access) | low trust"]
 
 **Common misses:** the SIS as a separate zone; the engineering workstation as Tier 0–equivalent; vendor remote access; removable-media flows across air gaps; protocol-translation gateways collapsed into the destination.
 
-**Multi-device shared-space note.** Plant floors with several PLCs / IIoT gateways / sensors sharing wireless field networks (WirelessHART, ISA100, proprietary 2.4 GHz / 900 MHz) or co-located in one cabinet have the same cross-device composition risk as IoMT rooms. When per-Purdue-level analysis doesn't surface the path from a low-criticality field device to a safety-critical actuator, reach for the **risk-prioritized cyber-physical attack-path** construction in `methodologies.md` § "Risk-prioritized cyber-physical attack paths (Stellios et al., 2021)".
+**Multi-device shared-space note.** Plant floors with several PLCs / IIoT gateways / sensors sharing wireless field networks or co-located in one cabinet have the same cross-device composition risk as IoMT rooms — see § "Multi-device shared-space modeling" below.
 
 ### Mobile (iOS / Android, app + OS + carrier)
 
@@ -201,15 +201,7 @@ Most real systems span multiple environment types: a cloud backend + mobile app 
 
 When several devices share one physical space (smart building zone, plant-floor cabinet, vehicle cabin, robotics cell, clinical room), one device's RF / acoustic / power surface can reach another. Element-by-element STRIDE often misses multi-hop cyber-physical attack paths where each individual device looks fine but their composition over inter-device hops reaches a high-value target.
 
-Classify the **between-device** surface (Stellios et al. 2021):
-
-- **P1 — direct contact.** USB, JTAG/UART/SWD, attached cable, attached storage, hardwired serial console.
-- **P2 — proximity.** BLE/NFC reach, line-of-sight IR, audible-range acoustic, near-field EM, Wi-Fi-Direct / Wi-Fi associated network, Zigbee mesh.
-- **P3 — shared physical medium without proximity.** The 2.4 GHz ISM band shared across Wi-Fi / BLE / Zigbee in a building, where a rogue BLE peripheral can DoS a Wi-Fi-attached device without ever associating with it; shared power lines; shared HVAC for acoustic; shared EM environment.
-
-For systems where this composition is plausible, run a target-rooted walk from each safety-critical or high-value asset outward through P1/P2/P3 hops — see `methodologies.md` § "Risk-prioritized cyber-physical attack paths" for the construction. Score paths with the CVV scoring (Stellios) so the top paths get mitigations rather than every theoretically-possible path.
-
-Domains where this is regularly worth running: medical (IoMT — clinical rooms with infusion pumps + monitors + Wi-Fi APs + nurse-call peripherals + clinician phones; OR/cath-lab; NICU bays); industrial (plant-floor cabinets with shared backplane; robotics cells with shared safety controllers); automotive (vehicle cabin with infotainment + telematics + body-control modules); smart buildings (HVAC + access-control + lighting on shared OT segments).
+Classify each **between-device** surface as **P1** (direct contact — USB, JTAG, attached cable), **P2** (proximity — BLE/NFC reach, line-of-sight IR, audible-range acoustic), or **P3** (shared physical medium without proximity — e.g. the 2.4 GHz ISM band, where a rogue BLE peripheral can DoS a Wi-Fi-attached device without ever associating with it; shared power; shared HVAC). Full taxonomy and the target-rooted, CVV-pruned path construction: `methodologies.md` § "Risk-prioritized cyber-physical attack paths (Stellios et al., 2021)".
 
 ## Domain notes
 

@@ -25,7 +25,7 @@ code-centric                               CVSS
 
 For example, "STRIDE-Per-Element" is really *flow-centric generation + STRIDE characterization*. STRIDE is doing the prompt work; the DFD is doing the coverage work. Confusing the two leads people to think STRIDE alone is a complete approach. It isn't — STRIDE is a categorization lens that needs an entry point to be applied against.
 
-> **Note on STPA.** STPA is *not* an entry point in this taxonomy — it's a safety+security joint hazard analysis that produces hazard scenarios (a superset of threats), not threats per se. It runs as a **supplement** alongside flow-centric + STRIDE (cross-references threats and adds non-adversarial safety failures STRIDE misses), never as a replacement: STPA centres on the control loop and under-covers the cyber surface (telemetry, OTA, admin UI, audit) where STRIDE is needed. Regulators that ask for a joint safety+security artifact (FDA / IEC 62304 / IEC 81001-5-1 / IEC 61508 / ISO 26262) accept cross-referenced threats + hazard scenarios as the integration form. It belongs with the methodology choices in `methodologies.md`, not here. Use it for safety-critical systems where physical harm is the worst case (medical infusion pumps, ventilators, ICS, automotive, robotics). See `stpa.md` § "How STPA fits".
+> **Note on STPA.** STPA is *not* an entry point in this taxonomy — it's a safety+security joint hazard analysis producing hazard scenarios (a superset of threats), run as a **supplement** alongside flow-centric + STRIDE, never as a replacement. Load it whenever physical harm is a plausible worst case. See `stpa.md` § "How STPA fits".
 
 ### Mapping to Shostack's three approaches
 

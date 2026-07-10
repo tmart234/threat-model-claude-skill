@@ -3,7 +3,7 @@
 > **Last verified**: 2026-05. CVSS 3.1 environmental metrics are defined in the FIRST.org spec; re-confirm against first.org/cvss/v3.1/specification-document before citing modifier values in a deliverable.
 > **Sources paraphrased**: CVSS specification §4 (environmental metric group), §7 (formula); NIST SP 800-30 r1 (risk-assessment vocabulary; threat-source taxonomy already used in the TM-BOM `sources` enum); MITRE Threat Modeling Playbook §2.5 (silent transference / silent acceptance anti-patterns); ISO 27005 (residual-risk framing).
 
-> **Related**: ← `SKILL.md` § "Workflow B — Risk registry pass" (the user-invoked trigger and how it differs from the threat-model workflow) • `risk-rating.md` (workflow A — base CVSS rubric, the input to this pass) • `tm-bom.md` (the TM-BOM JSON this pass consumes) • `stride-prompts.md` § "Choosing the right primitive" / § "NIST CSF function" (the implemented-mitigations inventory composes with the CSF tagging) • `manifesto.md` § "Anti-patterns" (silent transference and silent acceptance).
+> **Related**: ← `SKILL.md` § "Workflow B — Risk registry pass" (the user-invoked trigger and how it differs from the threat-model workflow) • `risk-rating.md` (workflow A — base CVSS rubric, the input to this pass) • `tm-bom.md` (the TM-BOM JSON this pass consumes) • `stride-prompts.md` § "Choosing the right primitive" / § "NIST CSF function" (the implemented-mitigations inventory composes with the CSF tagging) • `validation.md` § "Anti-patterns" (silent transference and silent acceptance).
 
 This file is the **environmental / residual** scoring rubric — what threats are worth in *one specific deployment* of the system the threat model describes. It produces a **separate artifact**, the risk registry, that is **not part of the threat model report or the TM-BOM**. The threat model captures intrinsic risk; the registry captures applied risk.
 
@@ -107,7 +107,7 @@ Each registry row carries five fields beyond the scoring:
 | `decision` | For `Accept` rows: rationale, decision-maker (name + role), decided date. For `Transfer` rows: receiving party + concrete control they own. For `Mitigate` rows that are not yet at `verified` maturity: planned-completion date and tracker ID |
 | `next_review_trigger` | What event reopens this row — control regression in CI, new deployment topology, regulator update, time-elapsed |
 
-**The silent-transference / silent-acceptance anti-pattern is the same here as in §3 of the threat model.** A registry row that says `Accept` with no decision-maker is indistinguishable from a missed threat. A row that says `Transfer` without naming who is now responsible is a leak. See `manifesto.md` § "Anti-patterns".
+**The silent-transference / silent-acceptance anti-pattern is the same here as in §3 of the threat model.** A registry row that says `Accept` with no decision-maker is indistinguishable from a missed threat. A row that says `Transfer` without naming who is now responsible is a leak. See `validation.md` § "Anti-patterns".
 
 ## Emit the risk registry artifact
 
