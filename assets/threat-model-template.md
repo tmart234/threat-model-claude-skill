@@ -11,6 +11,11 @@
 - **Commit / build SHA**: <git SHA, container image digest, or firmware build ID>
 - **SBOM reference**: <SBOM file path / URL / hash if one exists>
 
+**Model evidence graph** — delete this block if no graph was built; otherwise state why it exists (see SKILL.md § "Model evidence graph"):
+- **Graph file**: `out/<system>-model-graph.json`
+- **Graph SHA-256**: <hash once the model is locked>
+- **Last stage check**: <q1 / q2 / q3 / q4 — date, exit code, gaps carried into §4>
+
 **Next review trigger** — pick at least one concrete trigger (a vague "annually" alone is weak; see SKILL.md § "Mitigations and Q4"):
 - [ ] Architecture / design change above threshold (new external integration, new data class, new trust boundary, change of identity provider): <describe>
 - [ ] New dependency above criticality threshold (new SDK, vendor, SaaS): <describe>
@@ -38,11 +43,13 @@
 
 ### Assumptions
 
-> **This is the Assumptions register** — equivalent to the MITRE Threat Modeling Playbook §2.4.6 deliverable. Every assumption referenced anywhere in §2 / §3 prose must resolve to a numbered `ASM#` here. Versioned across iterations via the §4 changelog (a removed or revised assumption is a model change, not an edit). Use the `ASM` prefix to keep these distinct from `AS#` asset IDs (`A1` looks too much like `AS1` on first read and breaks grep). Phrase each one falsifiably — "the load balancer terminates TLS before traffic reaches the app server" is testable; "the network is secure" is not. Placed before the asset and trust-level tables so a reviewer scanning §1 sees the register first.
+> **This is the Assumptions register** — equivalent to the MITRE Threat Modeling Playbook §2.4.6 deliverable. Every assumption referenced anywhere in §2 / §3 prose must resolve to a numbered `ASM#` here. Versioned across iterations via the §4 changelog (a removed or revised assumption is a model change, not an edit; with a graph, `valid_to` + `SUPERSEDES`). Use the `ASM` prefix to keep these distinct from `AS#` asset IDs (`A1` looks too much like `AS1` on first read and breaks grep). Phrase each one falsifiably — "the load balancer terminates TLS before traffic reaches the app server" is testable; "the network is secure" is not. Placed before the asset and trust-level tables so a reviewer scanning §1 sees the register first. The **Falsifier** column is what makes an assumption resolvable rather than decorative, and the open rows here feed §4's ranked closing block. Drop the **Evidence** column when no model evidence graph was built.
 
-- **ASM1**:
-- **ASM2**:
-- **ASM3**:
+| ID | Falsifiable statement | Confidence | Status | Evidence | Falsifier |
+|---|---|---|---|---|---|
+| ASM1 | | low / medium / high / confirmed | proposed / validated / refuted / superseded | OBS# / EP# | <the cheap check that would disprove it> |
+| ASM2 | | | | | |
+| ASM3 | | | | | |
 
 ### Scope classification (required for the OWASP TML TM-BOM; useful for prioritization either way)
 
@@ -83,7 +90,7 @@
 
 ### Data Flow Diagram
 
-> Subgraph label convention: `subgraph ID["<owner> | <env-type> | <trust>"]` — see `references/dfd-mermaid.md` § "Subgraph labeling convention". The per-environment boundary patterns in `references/environments.md` should drive *which* subgraphs you draw.
+> Subgraph label convention: `subgraph ID["<owner> | <env-type> | <trust>"]` — see `references/dfd-mermaid.md` § "Subgraph labeling convention". The per-environment boundary patterns in `references/environments.md` should drive *which* subgraphs you draw. With a model evidence graph, generate this block with `python3 scripts/model-graph.py mermaid out/<system>-model-graph.json` rather than authoring it twice.
 
 ```mermaid
 flowchart LR
@@ -276,20 +283,31 @@ flowchart TD
 
 ### Derived security requirements
 
-> Cite the CWE the requirement closes — that's what makes the requirement traceable to a known weakness class rather than to a free-text threat sentence. The CWE comes from the §2.1 row's `CWE` column (CAPEC → CWE lookup). **Every SR names a verification activity** — test ID, integration suite, audit step, manual checklist, or runbook drill. An SR with no verification is unverified.
+> Write these against `references/security-requirements.md` — atomic, `shall`, stated at an observable architectural boundary. Cite the verified CWE the requirement closes when the §2.1 row has one (CAPEC → CWE lookup); that's what makes it traceable to a known weakness class rather than to a free-text threat sentence. **Every SR names both a verification method and a concrete verification activity.** An SR with no clear pass/fail evidence is unverified and must not be presented as baselined. With a graph, record `threat -MITIGATED_BY-> control -SATISFIES-> SR-### -VERIFIED_BY-> test`.
 
-- **SR-001**: The system SHALL <testable requirement>.
-  Mitigates: T1, T3, V2 — closes CWE-287, CWE-290.
-  Verification: <test ID / suite / audit / checklist / runbook drill — name the activity and where the result is recorded>.
-- **SR-002**: The system SHALL <testable requirement>.
-  Mitigates: V1 — closes CWE-89.
-  Verification: <as above>.
+- **SR-001**: The <architectural element> shall <one observable security behavior>.
+  Mitigates: T1, T3, V2. Weakness: CWE-287, CWE-290.
+  Verification method: <Inspection / Demonstration / Test / Analysis>.
+  Verification activity: <named procedure, suite, review, analysis, or drill — and the evidence it produces>.
+- **SR-002**: When <condition>, the <architectural element> shall <one observable security behavior>.
+  Mitigates: V1. Weakness: CWE-89.
+  Verification method: <as above>.
+  Verification activity: <as above>.
 
 ---
 
 ## 4. Did we do a good enough job?
 
 ### Self-assessment checklist
+
+**Model evidence graph** — delete this block if no graph was built
+- [ ] Header names the graph file, hash, and last stage check
+- [ ] Every node and edge cites a source episode; assistant reasoning is recorded as `model_inference` + assumption, never as an observation
+- [ ] §1's DFD and element catalog agree with the graph (ideally projected from it with `model-graph.py mermaid`)
+- [ ] `model-graph.py analyze --stage q4` exits 0 or 3 — no errors; every gap it reports is fixed or carried below
+- [ ] Top threats inspected with `trace`: each reaches evidence, a target, one response class, a test, and a tracker item
+- [ ] Every open or changed assumption inspected with `impact`; dependents updated or listed below
+- [ ] No active contradiction, refuted basis, or superseded fact is silently used by a current threat
 
 **Diagram and setup**
 - [ ] DFD reflects the system as actually built or specified, not an aspirational version

@@ -6,7 +6,7 @@ This directory contains an opt-in PostToolUse hook that validates threat-model a
 
 `validate-threat-artifact.py` runs after every `Write` or `Edit` tool call and inspects the touched file. It short-circuits cheaply on files that aren't threat-model artifacts; the cost on unrelated edits is one `stat` plus a single regex scan of the head.
 
-When the file *is* a threat-model artifact, it runs three classes of check and reports failures to stderr (which Claude Code surfaces as PostToolUse feedback):
+When the file *is* a threat-model artifact, it runs four classes of check and reports failures to stderr (which Claude Code surfaces as PostToolUse feedback):
 
 | File | Check | What it catches |
 |---|---|---|
@@ -14,6 +14,7 @@ When the file *is* a threat-model artifact, it runs three classes of check and r
 | `*.md` (same) | CVE-ID year sanity | `CVE-1850-12345` and other implausible years. |
 | `*.md` (same) | CVSS-vector ↔ nearby-score consistency | A row that says `CVSS:3.1/AV:N/.../A:H` scores 9.8 but the cell next to it reads 5.0. Computes the score with `scripts/cvss-calc.py` and flags the mismatch with the corrective command. |
 | `*.json` matching the OWASP TML schema or the registry schema (by `$schema` or shape) | `check-jsonschema` validation | Invalid TM-BOM / risk-registry JSON that wouldn't survive a pipeline import. |
+| `*.json` matching the model-evidence graph schema (by `$schema` or shape) | JSON Schema **plus** `scripts/model-graph.py validate` | Dangling endpoints, missing provenance, duplicate IDs, relation/type mismatches, temporal inconsistencies — and the evidence-honesty errors a schema can't express: an observation resting on the assistant's own inference, or a `verified` status with no test behind it. The semantic pass is stdlib-only, so it runs even when `check-jsonschema` isn't installed. |
 
 The hook never blocks (always exits 0); it only surfaces warnings. The intent is to give Claude immediate corrective feedback in the same turn — "this CVSS score doesn't match the vector", "this CAPEC ID names a different pattern" — rather than wait for the user to run a validator manually.
 
@@ -80,6 +81,12 @@ Claude Code reads hooks from `~/.claude/settings.json` (user) or `.claude/settin
    ```
 
 ## Testing it
+
+Run the graph analyzer's dependency-free regression suite first:
+
+```sh
+python3 scripts/model-graph.py self-test
+```
 
 Drop a deliberately-broken threat model into a temp file and pipe a fake hook payload through the script directly:
 

@@ -1,0 +1,336 @@
+{
+  "$schema": "https://github.com/tmart234/threat-model-claude-skill/blob/main/assets/model-graph.schema.json",
+  "graph_version": "1.0.0",
+  "model": {
+    "name": "Demo Web App",
+    "version": "0.1",
+    "report": "demo-web-app-threat-model.md",
+    "sensitivity": "internal",
+    "created_at": "2026-07-28T09:00:00Z",
+    "updated_at": "2026-07-28T11:30:00Z"
+  },
+  "notes": "A mid-flight design-time graph, not a finished one. T1's path is closed end-to-end (control, requirement, passed test, closed ticket); T2's is still open, and it rests on an assumption nobody has checked. `analyze --stage q4` reports exactly one gap here — ASM2 — and that gap is the point: it is what §4's closing block is built from. Do not 'fix' it by editing statuses.",
+  "episodes": [
+    {
+      "id": "EP1",
+      "type": "user_statement",
+      "recorded_at": "2026-07-28T09:00:00Z",
+      "source": "Interview round 1",
+      "locator": "session:2026-07-28#round-1",
+      "summary": "Team described a browser-facing auth service in one cloud account, backed by a shared user database."
+    },
+    {
+      "id": "EP2",
+      "type": "code_observation",
+      "recorded_at": "2026-07-28T09:40:00Z",
+      "source": "Repository read",
+      "locator": "src/auth/session.ts:issueSession",
+      "summary": "Session issuance and the repository call path were read directly in the source tree."
+    },
+    {
+      "id": "EP3",
+      "type": "tool_result",
+      "recorded_at": "2026-07-28T10:05:00Z",
+      "source": "Gateway configuration dump",
+      "locator": "config/gateway.yaml#session",
+      "summary": "Gateway configuration shows bearer sessions with no proof-of-possession binding."
+    },
+    {
+      "id": "EP4",
+      "type": "model_inference",
+      "recorded_at": "2026-07-28T10:20:00Z",
+      "source": "Assistant reasoning",
+      "summary": "Assistant inferred per-tenant isolation behavior that no source in this session establishes."
+    },
+    {
+      "id": "EP5",
+      "type": "decision",
+      "recorded_at": "2026-07-28T11:00:00Z",
+      "source": "Design review",
+      "locator": "ADR-042",
+      "summary": "Design review selected proof-of-possession sessions and repository-level object authorization."
+    },
+    {
+      "id": "EP6",
+      "type": "review",
+      "recorded_at": "2026-07-28T11:30:00Z",
+      "source": "Security review",
+      "locator": "SEC-417, SEC-418",
+      "summary": "Threats filed as tracker items; SEC-417 verified and closed, SEC-418 still open."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "SYS1",
+      "type": "system",
+      "label": "Demo Web App",
+      "status": "active",
+      "confidence": "confirmed",
+      "provenance": ["EP1"],
+      "valid_from": "2026-07-28T09:00:00Z"
+    },
+    {
+      "id": "TB0",
+      "type": "trust_boundary",
+      "label": "Public internet",
+      "status": "validated",
+      "confidence": "confirmed",
+      "properties": {
+        "owner": "Unowned (public)",
+        "environment": "public internet",
+        "trust": "untrusted"
+      },
+      "provenance": ["EP1"]
+    },
+    {
+      "id": "TB1",
+      "type": "trust_boundary",
+      "label": "Production cloud account",
+      "status": "validated",
+      "confidence": "confirmed",
+      "properties": {
+        "owner": "Platform team",
+        "environment": "cloud (AWS)",
+        "trust": "high trust"
+      },
+      "provenance": ["EP1"]
+    },
+    {
+      "id": "EE1",
+      "type": "actor",
+      "label": "End-user browser",
+      "status": "validated",
+      "confidence": "confirmed",
+      "properties": {
+        "actor_type": "external-user",
+        "trust_zone": "TB0"
+      },
+      "provenance": ["EP1"]
+    },
+    {
+      "id": "P1",
+      "type": "component",
+      "label": "Auth Service",
+      "status": "validated",
+      "confidence": "confirmed",
+      "properties": {
+        "runtime": "Node 22 on ECS Fargate",
+        "trust_zone": "TB1"
+      },
+      "provenance": ["EP1", "EP2"]
+    },
+    {
+      "id": "DS1",
+      "type": "data_store",
+      "label": "User Database",
+      "status": "validated",
+      "confidence": "confirmed",
+      "properties": {
+        "storage_type": "managed-relational",
+        "data_sensitivity": "confidential",
+        "trust_zone": "TB1"
+      },
+      "provenance": ["EP1", "EP2"]
+    },
+    {
+      "id": "F1",
+      "type": "data_flow",
+      "label": "User login",
+      "status": "validated",
+      "confidence": "confirmed",
+      "properties": {
+        "protocol": "POST /v1/session over TLS 1.3",
+        "authenticated": false,
+        "sensitive": true
+      },
+      "provenance": ["EP1", "EP3"]
+    },
+    {
+      "id": "F2",
+      "type": "data_flow",
+      "label": "Read user record",
+      "status": "validated",
+      "confidence": "confirmed",
+      "properties": {
+        "protocol": "PostgreSQL SELECT over TLS",
+        "authenticated": true,
+        "sensitive": true
+      },
+      "provenance": ["EP2"]
+    },
+    {
+      "id": "OBS1",
+      "type": "observation",
+      "label": "Repository call path",
+      "statement": "The auth service reads user records through a shared repository helper that takes a user ID argument.",
+      "status": "validated",
+      "confidence": "confirmed",
+      "provenance": ["EP2"]
+    },
+    {
+      "id": "OBS2",
+      "type": "observation",
+      "label": "Bearer session behavior",
+      "statement": "Session tokens are bearer tokens with no binding to a client key or channel.",
+      "status": "validated",
+      "confidence": "confirmed",
+      "provenance": ["EP2", "EP3"]
+    },
+    {
+      "id": "ASM1",
+      "type": "assumption",
+      "label": "Repository helper is the only database path",
+      "statement": "Every read of the user database goes through the shared repository helper rather than raw SQL.",
+      "falsifier": "Grep the service for direct SQL clients; a second database path refutes this.",
+      "status": "validated",
+      "confidence": "high",
+      "provenance": ["EP1", "EP2"]
+    },
+    {
+      "id": "ASM2",
+      "type": "assumption",
+      "label": "Database enforces per-tenant row filtering",
+      "statement": "The user database applies per-tenant row filtering to the service role's connection.",
+      "falsifier": "Run a cross-tenant SELECT as the service role, or read the connection-pool and row-level-security configuration.",
+      "status": "proposed",
+      "confidence": "medium",
+      "provenance": ["EP4"]
+    },
+    {
+      "id": "T1",
+      "type": "threat",
+      "label": "Session token replay",
+      "status": "active",
+      "confidence": "high",
+      "properties": {
+        "stride": "S",
+        "stratum": "2.1.a",
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+        "severity": "Critical"
+      },
+      "provenance": ["EP3", "EP4"]
+    },
+    {
+      "id": "T2",
+      "type": "threat",
+      "label": "Cross-account record access",
+      "status": "active",
+      "confidence": "medium",
+      "properties": {
+        "stride": "I",
+        "stratum": "2.1.a",
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+        "severity": "High"
+      },
+      "provenance": ["EP2", "EP4"]
+    },
+    {
+      "id": "C1",
+      "type": "control",
+      "label": "Proof-of-possession sessions",
+      "owner": "Identity team",
+      "status": "implemented",
+      "confidence": "confirmed",
+      "provenance": ["EP5"]
+    },
+    {
+      "id": "C2",
+      "type": "control",
+      "label": "Repository object authorization",
+      "owner": "Platform team",
+      "status": "proposed",
+      "confidence": "confirmed",
+      "provenance": ["EP5"]
+    },
+    {
+      "id": "SR-001",
+      "type": "requirement",
+      "label": "Bind sessions to client keys",
+      "status": "verified",
+      "confidence": "confirmed",
+      "properties": {
+        "text": "The auth service shall bind each issued session to a client-held key and reject presentations that do not prove possession of it.",
+        "verification_method": "Test"
+      },
+      "provenance": ["EP5"]
+    },
+    {
+      "id": "SR-002",
+      "type": "requirement",
+      "label": "Authorize every object read",
+      "status": "proposed",
+      "confidence": "confirmed",
+      "properties": {
+        "text": "The repository helper shall authorize the requesting principal against the owning tenant of each record before returning it.",
+        "verification_method": "Test"
+      },
+      "provenance": ["EP5"]
+    },
+    {
+      "id": "TEST1",
+      "type": "test",
+      "label": "SEC-IT-017 session replay",
+      "status": "verified",
+      "confidence": "confirmed",
+      "properties": {
+        "evidence": "Integration suite run 2026-07-28; replayed token rejected."
+      },
+      "provenance": ["EP6"]
+    },
+    {
+      "id": "TEST2",
+      "type": "test",
+      "label": "SEC-IT-018 cross-account access",
+      "status": "open",
+      "confidence": "confirmed",
+      "properties": {
+        "evidence": "Planned; not yet written."
+      },
+      "provenance": ["EP6"]
+    },
+    {
+      "id": "ISSUE1",
+      "type": "tracker_item",
+      "label": "SEC-417",
+      "status": "closed",
+      "confidence": "confirmed",
+      "provenance": ["EP6"]
+    },
+    {
+      "id": "ISSUE2",
+      "type": "tracker_item",
+      "label": "SEC-418",
+      "status": "open",
+      "confidence": "confirmed",
+      "provenance": ["EP6"]
+    }
+  ],
+  "edges": [
+    { "id": "E1", "source": "EE1", "relation": "LOCATED_IN", "target": "TB0", "status": "active", "confidence": "confirmed", "provenance": ["EP1"] },
+    { "id": "E2", "source": "P1", "relation": "LOCATED_IN", "target": "TB1", "status": "active", "confidence": "confirmed", "provenance": ["EP1"] },
+    { "id": "E3", "source": "DS1", "relation": "LOCATED_IN", "target": "TB1", "status": "active", "confidence": "confirmed", "provenance": ["EP1"] },
+    { "id": "E4", "source": "F1", "relation": "ORIGINATES_AT", "target": "EE1", "status": "active", "confidence": "confirmed", "provenance": ["EP1"] },
+    { "id": "E5", "source": "F1", "relation": "TERMINATES_AT", "target": "P1", "status": "active", "confidence": "confirmed", "provenance": ["EP1"] },
+    { "id": "E6", "source": "F1", "relation": "CROSSES", "target": "TB0", "status": "active", "confidence": "confirmed", "provenance": ["EP1"] },
+    { "id": "E7", "source": "F1", "relation": "CROSSES", "target": "TB1", "status": "active", "confidence": "confirmed", "provenance": ["EP1"] },
+    { "id": "E8", "source": "F2", "relation": "ORIGINATES_AT", "target": "P1", "status": "active", "confidence": "confirmed", "provenance": ["EP2"] },
+    { "id": "E9", "source": "F2", "relation": "TERMINATES_AT", "target": "DS1", "status": "active", "confidence": "confirmed", "provenance": ["EP2"] },
+    { "id": "E10", "source": "OBS1", "relation": "SUPPORTS", "target": "ASM1", "status": "active", "confidence": "high", "provenance": ["EP2"] },
+    { "id": "E11", "source": "T1", "relation": "DERIVED_FROM", "target": "OBS2", "status": "active", "confidence": "high", "provenance": ["EP3", "EP4"] },
+    { "id": "E12", "source": "T1", "relation": "TARGETS", "target": "F1", "status": "active", "confidence": "high", "provenance": ["EP4"] },
+    { "id": "E13", "source": "T1", "relation": "TARGETS", "target": "EE1", "status": "active", "confidence": "high", "provenance": ["EP4"] },
+    { "id": "E14", "source": "T1", "relation": "TARGETS", "target": "P1", "status": "active", "confidence": "high", "provenance": ["EP4"] },
+    { "id": "E15", "source": "T1", "relation": "MITIGATED_BY", "target": "C1", "status": "active", "confidence": "confirmed", "provenance": ["EP5"] },
+    { "id": "E16", "source": "C1", "relation": "SATISFIES", "target": "SR-001", "status": "active", "confidence": "confirmed", "provenance": ["EP5"] },
+    { "id": "E17", "source": "SR-001", "relation": "VERIFIED_BY", "target": "TEST1", "status": "active", "confidence": "confirmed", "provenance": ["EP6"] },
+    { "id": "E18", "source": "T1", "relation": "TRACKED_BY", "target": "ISSUE1", "status": "active", "confidence": "confirmed", "provenance": ["EP6"] },
+    { "id": "E19", "source": "T2", "relation": "DERIVED_FROM", "target": "OBS1", "status": "active", "confidence": "high", "provenance": ["EP2"] },
+    { "id": "E20", "source": "T2", "relation": "DERIVED_FROM", "target": "ASM2", "status": "active", "confidence": "medium", "provenance": ["EP4"] },
+    { "id": "E21", "source": "T2", "relation": "TARGETS", "target": "F2", "status": "active", "confidence": "high", "provenance": ["EP4"] },
+    { "id": "E22", "source": "T2", "relation": "TARGETS", "target": "DS1", "status": "active", "confidence": "high", "provenance": ["EP4"] },
+    { "id": "E23", "source": "T2", "relation": "MITIGATED_BY", "target": "C2", "status": "active", "confidence": "confirmed", "provenance": ["EP5"] },
+    { "id": "E24", "source": "C2", "relation": "SATISFIES", "target": "SR-002", "status": "active", "confidence": "confirmed", "provenance": ["EP5"] },
+    { "id": "E25", "source": "SR-002", "relation": "VERIFIED_BY", "target": "TEST2", "status": "active", "confidence": "confirmed", "provenance": ["EP6"] },
+    { "id": "E26", "source": "T2", "relation": "TRACKED_BY", "target": "ISSUE2", "status": "active", "confidence": "confirmed", "provenance": ["EP6"] }
+  ]
+}

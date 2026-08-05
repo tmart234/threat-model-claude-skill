@@ -4,7 +4,7 @@ This directory contains opt-in subagents that complement the portable `threat-mo
 
 Currently shipped:
 
-- **`threat-model-critic.md`** — an independent pre-ship reviewer that scans a draft from both a **quality lens** (`references/validation.md` — failure-mode catalog + Q4 checks) and a **systems lens** (DFD trust-boundary nesting vs env-type, flow labels vs the protocol+operation convention in `references/dfd-mermaid.md`, and a generic-threat / boilerplate detector that flags drafts where the technology stack wasn't actually researched). Returns a punch list grouped Blocking / Should-fix / Nits. Read-only by construction (no Edit / Write / Bash) so it cannot quietly rewrite the draft. The point is to get a second pair of eyes that *didn't* write the draft — author-reviews-author is the weakest possible review.
+- **`threat-model-critic.md`** — an independent pre-ship reviewer that scans a draft from a **quality lens** (`references/validation.md` — failure-mode catalog + Q4 checks), a **systems lens** (DFD trust-boundary nesting vs env-type, flow labels vs the protocol+operation convention in `references/dfd-mermaid.md`, and a generic-threat / boilerplate detector that flags drafts where the technology stack wasn't actually researched), and — when the draft ships a model-evidence graph — a **provenance lens** (`references/model-graph.md`: report/graph drift, threats with no evidence or no target, broken response→test chains, contradictions, and inference recorded as though it were a source). Returns a punch list grouped Blocking / Should-fix / Nits. Read-only by construction (no Edit / Write / Bash) so it cannot quietly rewrite the draft. The point is to get a second pair of eyes that *didn't* write the draft — author-reviews-author is the weakest possible review.
 
 ## Install
 
@@ -24,7 +24,7 @@ After producing a draft threat model, ask the main session to delegate the revie
 
 > "Use the threat-model-critic agent to review the draft at `<path>`."
 
-Claude Code will invoke the agent via the Task tool. The agent reads the draft and the manifesto catalog, then returns a single markdown punch list. The main session can then act on the findings (edit the draft, push back on individual findings, or accept them and re-emit).
+Claude Code will invoke the agent via the Task tool. The agent reads the draft, the review catalogs, and the model-evidence graph if the draft names one, then returns a single markdown punch list. The main session can then act on the findings (edit the draft, push back on individual findings, or accept them and re-emit).
 
 You can also invoke the critic on a finished threat model the team has been carrying for a while — it works on any markdown that follows the Four Question Framework, not just drafts this skill produced.
 

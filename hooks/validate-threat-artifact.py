@@ -29,6 +29,12 @@ Checks performed:
   - Risk-registry JSON (matches assets/risk-registry.schema.json):
       * Same.
 
+  - Model-evidence graph JSON (matches assets/model-graph.schema.json):
+      * Run check-jsonschema if available.
+      * Always run scripts/model-graph.py validate — referential integrity,
+        provenance, evidence honesty, temporal consistency, relation shapes.
+        This one is stdlib-only, so it runs even without check-jsonschema.
+
 Hook contract (Claude Code):
   stdin  — JSON payload with `tool_input.file_path` populated for Write/Edit.
   stdout — ignored.
@@ -403,9 +409,13 @@ def check_json(path: Path) -> None:
         schema_path = root / "assets" / "threat-model.schema.json"
     elif "risk-registry.schema.json" in schema_url:
         schema_path = root / "assets" / "risk-registry.schema.json"
+    elif "model-graph.schema.json" in schema_url:
+        schema_path = root / "assets" / "model-graph.schema.json"
     else:
-        # Heuristic on shape — TM-BOM vs registry.
-        if "threats" in data and "system" in data:
+        # Heuristic on shape — model graph vs TM-BOM vs registry.
+        if all(key in data for key in ("graph_version", "episodes", "nodes", "edges")):
+            schema_path = root / "assets" / "model-graph.schema.json"
+        elif "threats" in data and "system" in data:
             schema_path = root / "assets" / "threat-model.schema.json"
         elif "rows" in data and "deployment_context" in data:
             schema_path = root / "assets" / "risk-registry.schema.json"
@@ -413,6 +423,7 @@ def check_json(path: Path) -> None:
     if not schema_path or not schema_path.exists():
         return
 
+    warnings: list[str] = []
     try:
         result = subprocess.run(
             ["check-jsonschema", "--schemafile", str(schema_path), str(path)],
@@ -420,23 +431,49 @@ def check_json(path: Path) -> None:
             text=True,
             timeout=15,
         )
-    except FileNotFoundError:
-        # check-jsonschema not installed — opt-in dep, stay silent.
-        return
-    except subprocess.TimeoutExpired:
-        return
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        # check-jsonschema is opt-in; the stdlib graph check below is not.
+        result = None
 
-    if result.returncode != 0:
+    if result is not None and result.returncode != 0:
         message = (result.stdout.strip() or result.stderr.strip() or "validation failed")
         # Trim to first ~12 lines so stderr stays readable.
         trimmed = "\n    ".join(message.splitlines()[:12])
-        emit(
-            path,
+        warnings.extend(
             [
                 f"JSON schema validation failed against {schema_path.name}:",
                 f"    {trimmed}",
-            ],
+            ]
         )
+
+    if schema_path.name == "model-graph.schema.json":
+        validator = root / "scripts" / "model-graph.py"
+        graph_result = None
+        if validator.exists():
+            try:
+                graph_result = subprocess.run(
+                    [sys.executable, str(validator), "validate", str(path)],
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                graph_result = None
+        if graph_result is not None and graph_result.returncode != 0:
+            message = (
+                graph_result.stdout.strip()
+                or graph_result.stderr.strip()
+                or "semantic validation failed"
+            )
+            trimmed = "\n    ".join(message.splitlines()[:12])
+            warnings.extend(
+                [
+                    "Model graph semantic validation failed:",
+                    f"    {trimmed}",
+                ]
+            )
+
+    emit(path, warnings)
 
 
 if __name__ == "__main__":
