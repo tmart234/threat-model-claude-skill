@@ -3,3 +3,7 @@ __pycache__/
 
 # Generated cache (lazy-built by scripts/build-catalog-index.py --if-missing)
 /assets/security-catalog-index.json
+
+# Generated artifacts — threat models, model graphs, TM-BOMs, risk registries.
+# These are work products about real systems; they are not part of the skill.
+/out/

@@ -2,15 +2,23 @@
 
 A Claude skill that produces structured hybrid threat models (contextual / operational / strategic) for software, systems, IoT/embedded, medical devices, and business processes.
 
-See `SKILL.md` for the full skill body, `references/` for on-demand methodology details (industry-agnostic), `industries/` for optional industry-specific vertical packs, `assets/threat-model-template.md` for a blank template, `assets/tm-bom-example.json` for a worked TM-BOM JSON example, and `assets/threat-model.schema.json` for the bundled OWASP Threat Model Library JSON schema (v1.0.2) used to validate emitted TM-BOMs.
+See `SKILL.md` for the full skill body, `references/` for on-demand methodology details (industry-agnostic), `industries/` for optional industry-specific vertical packs, `assets/threat-model-template.md` for a blank template, `assets/tm-bom-example.json` for a worked TM-BOM JSON example, `assets/model-graph.schema.json` for the model-evidence graph contract, and `assets/threat-model.schema.json` for the bundled OWASP Threat Model Library JSON schema (v1.0.2) used to validate emitted TM-BOMs. Generated artifacts are written under `out/`, which is git-ignored — they are work products about real systems, not part of the skill.
+
+## Model evidence graph
+
+For models that will be **revised over time**, reconcile **several sources**, or have to **prove traceability** to a regulator, the skill maintains a typed temporal property graph alongside the report: a portable JSON artifact recording source episodes, observations, falsifiable assumptions, questions, system elements, threats, controls, requirements, tests, decisions, tracker items, provenance, confidence, and validity windows. Deterministic queries answer coverage ("which elements were never reviewed?"), traceability ("does this threat reach a test?"), contradiction, and change impact ("what breaks if this assumption is wrong?"). The DFD is *projected* from it, so the diagram can't drift from the model.
+
+It is deliberately **not a default** — it costs about what the report costs, and a one-shot low-stakes model isn't improved by parallel bookkeeping. The triggers are in `references/model-graph.md`.
+
+Two properties matter for an LLM-authored graph. First, no database: no RDF, SPARQL, Neo4j, embeddings, or LLM runtime — `scripts/model-graph.py` validates, analyzes, projects, and queries the JSON with the Python standard library alone. Second, **evidence honesty is enforced, not requested**. Every gap the analyzer reports could otherwise be silenced by editing a status string, so the validator rejects the two moves that would launder assistant reasoning into apparent provenance: an `observation` that cites only `model_inference` episodes, and any node claiming `validated` / `verified` on inference alone (or a `verified` requirement whose test never ran). Optional adapters can promote reviewed evidence from Graphify or GraphRAG, and Graphiti can host a cross-session projection, but the portable JSON stays the reproducible artifact.
 
 ## Methodology lineage and outputs
 
 The two diagrams below show the published sources each workflow composes and the artifacts each ships. Both are oriented around the **`SKILL.md`** entry point: inputs (methodologies, catalogs, scripts) feed in on the left, the skill pass sits in the middle, outputs flow out on the right.
 
-**Workflow A** produces a single markdown threat-model report (structured by Shostack's Four Question Framework) with **base CVSS vectors per threat** and an optional OWASP TML TM-BOM JSON companion. **Workflow B**, invoked separately after the threat model is locked, runs a deployment-context interview and emits a standalone **risk registry** (markdown + JSON) carrying environmental CVSS scoring, implemented-control inventory, and residual-acceptance decisions — re-runnable per deployment without modifying the threat model.
+**Workflow A** produces a single markdown threat-model report (structured by Shostack's Four Question Framework) with **base CVSS vectors per threat**, an optional model-evidence graph, and an optional OWASP TML TM-BOM JSON companion. **Workflow B**, invoked separately after the threat model is locked, runs a deployment-context interview and emits a standalone **risk registry** (markdown + JSON) carrying environmental CVSS scoring, implemented-control inventory, and residual-acceptance decisions — re-runnable per deployment without modifying the threat model.
 
-### Workflow A — threat model report + TM-BOM
+### Workflow A — threat model report + optional graph / TM-BOM
 
 ```mermaid
 flowchart LR
@@ -72,6 +80,7 @@ flowchart LR
 
     Mermaid["📐 <b>Mermaid</b> (rendering only)<br/>— DFD / sequence / state diagrams"]
     CVSSCalc["🧮 <b>scripts/cvss-calc.py</b><br/>— deterministic CVSS 3.x / 4.0 base scoring<br/>(thin wrapper around the `cvss` PyPI library)"]
+    GraphAnalyzer["🔗 <b>scripts/model-graph.py</b><br/>— stdlib-only provenance, coverage, trace,<br/>contradiction, impact checks + DFD projection"]
 
     %% ============== SKILL ==============
     Skill[["⚙️ <b>threat-modeler skill — workflow A pass</b><br/>SKILL.md · references/ ·<br/>industries/ · assets/"]]
@@ -84,15 +93,18 @@ flowchart LR
     Compliance ==> Skill
     Mermaid    ==> Skill
     CVSSCalc   ==> Skill
+    GraphAnalyzer ==> Skill
 
     %% ============== OUTPUTS ==============
     subgraph Outputs["📤 Workflow A outputs — structured by Shostack's Four Questions<br/>(base / intrinsic scoring only — no environmental scoring)"]
         direction TB
         Report["📑 <b>Threat model report</b> — single markdown file (always shipped)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q1 · What are we working on?</b><br/>§1 scope · assumptions register (ASM#) · asset table (AS#)<br/>DFD with trust-boundary subgraphs ·<br/>technology / environment / ownership per zone<br/>Optional: sequence / state diagrams · data-of-interest block<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q2 · What can go wrong?</b><br/>§2.1.a flow-centric STRIDE-Per-Element (always)<br/>§2.1.b supplementary entry-point pass — data / asset /<br/>user-needs / process / code-centric (when warranted)<br/>§2.1.c LINDDUN privacy + AI/ML threat list (when applicable)<br/>§2.1.d threat trees for top 1–2 highest-value threats<br/>§2.2 operational — ATT&amp;CK / kill-chain / CVE / detection (when used)<br/>§2.3 strategic — sector / regulator / named-adversary (when used)<br/>Each row carries a full <b>CVSS 3.1 base vector</b>; score from cvss-calc.py<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q3 · What are we going to do about it?</b><br/>§3 single prioritized mitigation table across present strata<br/>Sorted by base CVSS score (STPA hazard linkage as tiebreak)<br/>Per threat: Mitigate / Eliminate / Transfer / Accept<br/>Layered Protect → Detect → Respond → Recover control stacks<br/>Derived security requirements (SR-###) with verification activity<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Q4 · Did we do a good enough job?</b><br/>§4 model/reality conformance · every threat has a response ·<br/>every present section populated · reviewed-not-just-received<br/>Open questions · <b>&quot;What this draft can't settle (and who can)&quot;</b><br/>(high-leverage unknowns ranked by impact-if-wrong; ask-first<br/>for blocking, answerable-here gaps) ·<br/>next-review trigger · changelog<br/>━━━━━━━━━━━━━━━━━━━━━━━━━<br/><b>Conditional overlays:</b><br/>+ STPA losses / hazards / constraints in §1 and<br/>hazard scenarios cross-referenced (H-#) from §2 threats —<br/>when worst case is physical harm<br/>+ medical §1 context fields (device class, intended use,<br/>invasiveness, user roles) + §2.3 sector framing —<br/>when medical industry pack loads"]
+        ModelGraph["🔗 <b>Model-evidence graph JSON</b> — optional separate file<br/>typed temporal property graph<br/>episodes · observations · falsifiable assumptions · model elements<br/>threats · responses · requirements · tests · tracker items<br/>provenance · confidence · validity windows<br/>checked at Q1 / Q2 / Q3 / Q4 gates by model-graph.py<br/>(when the model is revised over time, reconciles several<br/>sources, or must prove traceability)"]
         TMBOM["📦 <b>TM-BOM JSON</b> — optional separate file<br/>OWASP TML v1.0.2 schema<br/>base CVSS vector per threat in extensions[]<br/>risks[] enums populated by cvss-calc.py --batch --write<br/>(for tracker / pipeline import;<br/>also the required input handoff to workflow B)"]
     end
 
     Skill ==> Report
+    Skill -.-> ModelGraph
     Skill -.-> TMBOM
 
     %% ============== STYLING ==============
@@ -115,9 +127,10 @@ flowchart LR
     class Tatam,Manifesto,OWASPPB,MDIC fram
     class MITRECat,KillChain,OWASPTop cat
     class NIST,Regs,Protocols comp
-    class Mermaid,CVSSCalc tool
+    class Mermaid,CVSSCalc,GraphAnalyzer tool
     class Skill skill
     class Report out
+    class ModelGraph optout
     class TMBOM optout
 ```
 
@@ -187,7 +200,7 @@ flowchart LR
 
 ## Intended use
 
-The skill is general-purpose — it scales down to a low-stakes internal web app (DFD + STRIDE-Per-Element + a response per threat is a complete deliverable) and up to regulated safety-critical work. It also runs **per-change**: for teams doing agile / continuous threat modeling, it anchors a single feature, user story, or PR to a persistent baseline, triages whether the change even warrants a pass, and emits just the *delta* of new threats + mitigations rather than re-modeling the whole system (`SKILL.md` § "Per-change threat modeling"). The **core skill** (`SKILL.md` + `references/` + `assets/`) is industry-agnostic. **Industry depth** is layered on top through optional vertical packs under `industries/`, loaded on demand.
+The skill is general-purpose — it scales down to a low-stakes internal web app (DFD + STRIDE-Per-Element + a response per threat is a complete deliverable — no graph, no TM-BOM) and up to regulated safety-critical work. It also runs **per-change**: for teams doing agile / continuous threat modeling, it anchors a single feature, user story, or PR to a persistent baseline (the case where an evidence graph pays for itself), triages whether the change even warrants a pass, and emits just the *delta* of new threats + mitigations rather than re-modeling the whole system (`SKILL.md` § "Per-change threat modeling"). The **core skill** (`SKILL.md` + `references/` + `assets/`) is industry-agnostic. **Industry depth** is layered on top through optional vertical packs under `industries/`, loaded on demand.
 
 The deeper machinery is aimed at:
 
@@ -222,6 +235,8 @@ threat-modeler/
 ├── SKILL.md                             # Skill body (frontmatter + instructions); entry point loaded by Claude
 ├── assets/
 │   ├── threat-model-template.md         # Blank threat model template
+│   ├── model-graph.schema.json          # Model-evidence graph contract (typed temporal property graph)
+│   ├── model-graph-example.json         # Worked graph fixture — a mid-flight design-time model, not a closed one
 │   ├── threat-model.schema.json         # OWASP TML JSON schema (v1.0.2) — bundled for TM-BOM validation
 │   ├── tm-bom-example.json              # Worked TM-BOM JSON example (OWASP TML schema)
 │   ├── risk-registry-template.md        # Blank risk registry template (workflow B output)
@@ -229,6 +244,7 @@ threat-modeler/
 │   ├── risk-registry-example.json       # Worked risk-registry example
 │   └── security-catalog-index.json      # Offline CAPEC + CWE id→title index for the hook's membership/title check — GENERATED CACHE, not committed; lazy-built by scripts/build-catalog-index.py --if-missing on first use
 ├── scripts/
+│   ├── model-graph.py                   # Stdlib-only graph validation, stage analysis, DFD projection, trace, impact
 │   ├── cvss-calc.py                     # CVSS 3.x / 4.0 calculator (thin wrapper around the `cvss` PyPI library)
 │   ├── build-catalog-index.py           # Lazy-builds assets/security-catalog-index.json from the official MITRE CAPEC + CWE XML (--if-missing; stdlib only)
 │   ├── verify-refs.py                   # Pre-ship reference verifier: Tier 1 offline (lazy-builds the index on first run) + Tier 2 live (--online: MITRE / NVD / ATT&CK)
@@ -240,9 +256,11 @@ threat-modeler/
 │   ├── dfd-mermaid.md                   # Data flow diagrams in Mermaid syntax
 │   ├── environments.md                  # Per-environment trust-boundary patterns + domain notes
 │   ├── methodologies.md                 # Hybrid framing, system-type matrix; STRIDE, PASTA, LINDDUN, etc.
+│   ├── model-graph.md                   # Evidence-graph ontology, evidence-honesty rules, stage gates, adapters
 │   ├── non-dfd-models.md                # Sequence / swim-lane and state diagrams in Mermaid
 │   ├── risk-rating.md                   # Workflow A — base CVSS vector construction, TM-BOM `risks[]` derivation
 │   ├── risk-registry.md                 # Workflow B — environmental scoring + residual-risk acceptance
+│   ├── security-requirements.md         # SR-### syntax, traceability, verification-method selection, quality gate
 │   ├── stpa.md                          # STPA — safety + security joint hazard analysis
 │   ├── stride-prompts.md                # STRIDE per-element prompts and checklists
 │   ├── tm-bom.md                        # TM-BOM (OWASP TML JSON) emission procedure and schema mapping
@@ -255,14 +273,15 @@ threat-modeler/
 │       └── worked-examples.md           # PACS DFD, data-centric pass, infusion-pump diagrams, per-element STRIDE
 ├── agents/                              # Optional Claude Code companion — see agents/README.md
 │   ├── README.md                        # What this is, how to install, why it isn't bundled into SKILL.md
-│   └── threat-model-critic.md           # Read-only subagent: independent pre-ship critique against the manifesto failure-mode catalog
-└── hooks/                               # Optional Claude Code companion — see hooks/README.md
-    ├── README.md                        # What this is, how to install, why it isn't bundled into SKILL.md
-    ├── validate-threat-artifact.py      # PostToolUse hook: CAPEC/CWE membership+title, CVE / CVSS-score / JSON-schema checks at write time
-    └── settings.snippet.json            # Drop-in ~/.claude/settings.json snippet that wires the hook to Write|Edit
+│   └── threat-model-critic.md           # Read-only subagent: independent pre-ship critique — failure-mode catalog, Q4, and graph provenance
+├── hooks/                               # Optional Claude Code companion — see hooks/README.md
+│   ├── README.md                        # What this is, how to install, why it isn't bundled into SKILL.md
+│   ├── validate-threat-artifact.py      # PostToolUse hook: CAPEC/CWE membership+title, CVE / CVSS-score / JSON-schema / model-graph checks at write time
+│   └── settings.snippet.json            # Drop-in ~/.claude/settings.json snippet that wires the hook to Write|Edit
+└── out/                                 # Generated artifacts (threat models, graphs, TM-BOMs, registries) — GIT-IGNORED, not part of the skill
 ```
 
-The core skill — `SKILL.md`, every file under `references/`, and `assets/` — must all be present at these paths for the skill to function correctly; `SKILL.md` references them by relative path. The `industries/` tree is **optional**: each vertical pack is self-contained and loaded only when a system matches its domain. Deleting `industries/` (or any single vertical under it) leaves the core skill fully functional. The `agents/` and `hooks/` trees are **also optional and Claude Code-specific**: the skill is fully portable to Claude.ai and the API without them — see "Optional Claude Code companion" below.
+The core skill — `SKILL.md`, every file under `references/`, and `assets/` — must all be present at these paths for the skill to function correctly; `SKILL.md` references them by relative path. The `out/` tree holds generated artifacts and is git-ignored. The `industries/` tree is **optional**: each vertical pack is self-contained and loaded only when a system matches its domain. Deleting `industries/` (or any single vertical under it) leaves the core skill fully functional. The `agents/` and `hooks/` trees are **also optional and Claude Code-specific**: the skill is fully portable to Claude.ai and the API without them — see "Optional Claude Code companion" below.
 
 ## Install
 
@@ -284,9 +303,9 @@ This is a single-skill repository: the repo root *is* the skill directory, so `R
 
 Two opt-in extras live under `agents/` and `hooks/`. Both are **Claude Code-only** and **not part of the portable skill** — `SKILL.md` does not depend on them, so the skill works identically on Claude.ai and the API whether they're installed or not. They exist to harden the two weakest points in any artifact-producing skill: review-by-author and reference hallucination.
 
-- **`agents/threat-model-critic.md`** — a read-only subagent (`Read` / `Grep` / `Glob` only) that runs an independent pre-ship critique against the manifesto failure-mode catalog and the Q4 conformance checks, returning a punch list grouped **Blocking / Should-fix / Nits**. It exists because review-by-author is the weakest review — the model that wrote a padded asset list is the least likely model to flag it. Install and usage: `agents/README.md`.
+- **`agents/threat-model-critic.md`** — a read-only subagent (`Read` / `Grep` / `Glob` only) that runs an independent pre-ship critique against the failure-mode catalog, the Q4 conformance checks, and — when a graph is present — its provenance and traceability rules, returning a punch list grouped **Blocking / Should-fix / Nits**. It exists because review-by-author is the weakest review — the model that wrote a padded asset list or an unsupported graph edge is the least likely model to flag it. Install and usage: `agents/README.md`.
 
-- **`hooks/validate-threat-artifact.py`** — a `PostToolUse` hook on `Write|Edit` that validates threat-model artifacts at write time: CAPEC / CWE membership + title against the offline catalog index (catching both hallucinated IDs and real-IDs-with-the-wrong-meaning), CVE-year sanity, CVSS-vector ↔ nearby-score consistency, and TM-BOM / risk-registry JSON schema validity. It never blocks (exit 0) — it only surfaces same-turn warnings Claude can act on, deterministically, where `SKILL.md`'s model-level discipline could be forgotten. Install, the lazy-built catalog index, and the deeper `scripts/verify-refs.py --online` pre-ship pass: `hooks/README.md`.
+- **`hooks/validate-threat-artifact.py`** — a `PostToolUse` hook on `Write|Edit` that validates threat-model artifacts at write time: CAPEC / CWE membership + title against the offline catalog index (catching both hallucinated IDs and real-IDs-with-the-wrong-meaning), CVE-year sanity, CVSS-vector ↔ nearby-score consistency, TM-BOM / risk-registry JSON schema validity, and model-graph schema plus semantic integrity. It never blocks (exit 0) — it only surfaces same-turn warnings Claude can act on, deterministically, where `SKILL.md`'s model-level discipline could be forgotten. Install, the lazy-built catalog index, and the deeper `scripts/verify-refs.py --online` pre-ship pass: `hooks/README.md`.
 
 Both companion pieces follow the same rule the rest of the repo follows: deletable, self-contained, no upstream dependency. The skill stays portable; Claude Code users get an extra layer of write-time enforcement and independent review.
 
