@@ -38,6 +38,7 @@ Environmental scoring without an explicit deployment-context conversation produc
 - **Tamper / physical-access posture** — datacenter cage, hospital biomed room, vehicle cabin, end-user pocket. Affects MAV for physical-touch threats.
 - **Data-class weighting** — what does this deployment's data set actually contain? PHI / payment-card / source-code / nothing-sensitive? Drives CR/IR/AR.
 - **Regulatory posture** — which regulator is reading this registry, and what acceptability bar do they apply? Drives the residual-risk decision threshold but not the modifier values.
+- **Coping capacity** — how fast can this operator actually act? Time-to-patch for this fleet, whether anyone is on call, whether the IR runbook has been drilled, whether a rollback path and a reachable update channel exist.
 
 Each captured statement becomes an `ENV#` entry (`ENV1`, `ENV2`, …). Keep them falsifiable and explicit; an undated `ENV#` six months later is indistinguishable from a fabricated one.
 
@@ -51,6 +52,8 @@ Each captured statement becomes an `ENV#` entry (`ENV1`, `ENV2`, …). Keep them
 | `gaps` | One line | If `partial` or `planned`, what's missing — environment, tenant, edge case |
 
 This inventory drives the **modified base metrics** (MAV / MAC / MPR / MUI / MS / MC / MI / MA). A high-maturity Protect control on the entry path reduces MAV / MPR / MUI; a high-maturity Detect or Recover control reduces MC / MI / MA. Maturity below `deployed` does not move modifiers — *intended* controls don't reduce residual risk.
+
+Coping capacity moves no modifier either — it invalidates control stacks leaning on Detect / Respond / Recover. Where `ENV#` says the operator cannot patch inside the exposure window, a Respond-weighted stack is not a residual reduction; re-weight toward Protect or record the gap in `residual_rationale`. This is a distinct failure from low maturity: a drilled, `verified` Respond control still buys nothing on a fleet that takes nine months to accept an update.
 
 **Round 3 — Acceptability criteria.** What residual-score band does each stakeholder accept without further mitigation?
 
