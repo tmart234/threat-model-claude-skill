@@ -251,7 +251,7 @@ flowchart TD
 
 ### Mitigation table — single prioritized list across present strata
 
-> Sort top-to-bottom by severity band (descending: Critical → High → Medium → Low) from the §2 `Severity` column; tiebreak by STPA-hazard linkage (`references/risk-rating.md` § "§3 sort heuristic"). CAPEC / CWE are in the §2.1 row — `Cross-refs` here is for ATT&CK / sector advisories not already in §2.1.
+> Sort top-to-bottom by severity band (descending: Critical → High → Medium → Low) from the §2 `Severity` column; tiebreak first by STPA-hazard linkage, then by amplifier / compound-pair lift (`references/risk-rating.md` § "§3 sort heuristic"). CAPEC / CWE are in the §2.1 row — `Cross-refs` here is for ATT&CK / sector advisories not already in §2.1.
 > **Control cell takes a layered stack**, typically 2–6 controls per Mitigate row, ordered **Protect first** then Detect / Respond / Recover. Each control names the actual mechanism (built-in preferred over custom code), the cryptographic suite when applicable (not the class), and is tagged inline with its CSF function and — optionally — its NIST SP 800-53 r5 family. A single-control row on a high-impact threat is a finding. See `SKILL.md` § "Mitigations and Q4" and `references/stride-prompts.md` § "Choosing the right primitive".
 > **Environmental / residual scoring lives in workflow B** (`references/risk-registry.md`) — *not* in this table. This table is the design-time mitigation plan; the registry is the deployment-time residual-risk record.
 

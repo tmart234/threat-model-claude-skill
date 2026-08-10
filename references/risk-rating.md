@@ -122,7 +122,8 @@ CVSS 4.0 vectors are accepted by the same CLI — useful when an industry pack s
 Sort §3 mitigation rows by **severity band, descending** (Critical → High → Medium → Low). Within a band, don't manufacture a decimal-precision ordering the hypotheses can't support — order by the tiebreaks below. Tiebreaks:
 
 1. **STPA hazard linkage** — threats that reference an `H-#` from the STPA section sort above non-safety threats in the same band.
-2. **Reviewer judgment** — record any further tiebreak rationale in §3 prose so the order is auditable. (The TM-BOM's decimal score is available as a within-band tiebreak when a team genuinely needs a total order, but treat it as a weak signal, not a measurement.)
+2. **Amplifiers and compound pairs** — a threat whose main effect is to raise the likelihood or impact of *other* threats (log tampering that removes the detection path, a rate-limit bypass, config disclosure that makes an exploit reliable) scores low alone and sorts to the bottom, which inverts its real priority. Sort it at the band of the highest threat it amplifies and name that `T#` in §3 prose. Likewise, where two threats are dangerous only together (an auth bypass reachable during failover), sort the pair at the combined band, not each at its own.
+3. **Reviewer judgment** — record any further tiebreak rationale in §3 prose so the order is auditable. (The TM-BOM's decimal score is available as a within-band tiebreak when a team genuinely needs a total order, but treat it as a weak signal, not a measurement.)
 
 Cost of fix is factored *after* the technical sort (a top-base-score threat with a $50k fix and a mid-score threat with a 1-line fix often both get done — see § "A note on prioritization" below).
 

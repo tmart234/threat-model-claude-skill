@@ -164,7 +164,7 @@ In the graph (when built), every threat carries at least one `DERIVED_FROM` edge
 
 **Escalation table — add `CAPEC | CWE | Persona | Event | Source` between `Threat` and `Vector`** when the system warrants it (a TM-BOM will be emitted, §2.2 is produced, or the system is regulated / safety-critical / multi-tenant / sector-targeted). Pick the CAPEC first, then cite its primary Base-level CWE; confirm each pattern matches *this* threat and verify against the live MITRE catalog (mark unverified if offline). `Persona` = symbolic name from §1; `Event` = ≤6-word verb phrase; `Source` = `adversary / human_error / failure / events_beyond_org_control`. Details: `references/capec.md`, `references/risk-rating.md`.
 
-§3 sorts threats by **severity band** (Critical → High → Medium → Low), with STPA hazard linkage as the tiebreak. Avoid DREAD. Environmental / residual scoring is **not** here — it lives in the separate risk registry (Workflow B).
+§3 sorts threats by **severity band** (Critical → High → Medium → Low), with STPA hazard linkage as the first tiebreak. Avoid DREAD. Environmental / residual scoring is **not** here — it lives in the separate risk registry (Workflow B).
 
 For the top 3–5 highest-severity threats, consider one Mermaid threat tree each.
 
